@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Rep Counter · Phase 0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* VOICE: calm coach, readable from 8 ft away on the floor.
+   IDEA: a gym wall clock — one huge number, everything else quiet.
+   PICTURE: the live camera with your skeleton drawn on it, count over it.
+   COLOUR and TYPE: teal and Barlow; dark by default for the camera.
+   LAYOUT: checks, setup, then the full-screen camera stage while a set runs. */
+:root{color-scheme:dark;--bg:#10171A;--surface:#192327;--ink:#E4ECEE;--muted:#97A7AD;--line:#2B383D;
+  --accent:#6AB3CB;--accent-ink:#0C1518;--good:#A9C77F;--warn:#E3A04B;--bad:#E5806F;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--body:"Barlow",system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 var(--body);-webkit-text-size-adjust:100%}
+.wrap{max-width:640px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:18px}
+h1,h2{font-family:var(--display);margin:0;line-height:1.05}
+h1{font-size:2.2rem}
+h2{font-size:1.3rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+p{margin:0}.sub{color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.checks li{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.dot.ok{background:var(--good)}.dot.wait{background:var(--warn)}.dot.bad{background:var(--bad)}
+.checks small{color:var(--muted);font-size:.85rem;text-align:right}
+label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;color:var(--muted)}
+select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+input[type=range]{padding:0;accent-color:var(--accent)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;cursor:pointer;color:inherit}
+.btn{min-height:48px;border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:10px 20px;font-weight:600}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-size:1.15rem}
+.seg{display:flex;gap:6px}.seg button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:8px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tip{font-size:.92rem;color:var(--muted)}
+.rules{font-size:.95rem}.rules b{color:var(--warn);font-weight:600}
+/* stage */
+#stage{position:fixed;inset:0;background:#000;display:none;z-index:5}
+#stage.on{display:block}
+#stage video,#stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#stage.mirror video,#stage.mirror canvas{transform:scaleX(-1)}
+.hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:max(14px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom))}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.state{font-family:var(--display);font-size:1.4rem;text-transform:uppercase;letter-spacing:.06em;background:rgba(0,0,0,.55);padding:4px 12px;border-radius:8px}
+.big{font-family:var(--display);font-weight:700;font-size:clamp(7rem,32vw,14rem);line-height:.9;text-align:center;text-shadow:0 4px 24px rgba(0,0,0,.7);font-variant-numeric:tabular-nums}
+.big small{display:block;font-size:1.6rem;font-weight:500;color:var(--muted)}
+.msg{font-family:var(--display);font-size:1.6rem;text-align:center;min-height:2rem;text-shadow:0 2px 10px #000}
+.bot{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;pointer-events:auto}
+.read{font-size:.9rem;background:rgba(0,0,0,.55);padding:6px 10px;border-radius:8px;font-variant-numeric:tabular-nums;pointer-events:none}
+.stop{background:var(--bad);color:#1b0b08;border:0;min-height:56px;padding:0 28px;font-size:1.2rem}
+pre{white-space:pre-wrap;font-size:.85rem;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:0;max-height:260px;overflow:auto}
+.reps{display:flex;flex-wrap:wrap;gap:6px}
+.reps span{font-family:var(--display);font-size:1.05rem;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 9px}
+.reps span.fast{border-color:var(--warn);color:var(--warn)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Rep Counter</h1><p class="sub">Phase 0 test · pushups and pike pushups · runs on your phone, no video leaves it</p></header>
+
+  <section class="card" aria-labelledby="h-checks">
+    <h2 id="h-checks">Phone check</h2>
+    <ul class="checks" id="checks"></ul>
+  </section>
+
+  <section class="card" aria-labelledby="h-set">
+    <h2 id="h-set">Set up</h2>
+    <label for="ex">Exercise<select id="ex"><option value="push">Pushups</option><option value="pike">Pike pushup</option></select></label>
+    <div class="row2">
+      <label for="target">Target reps<input id="target" type="number" inputmode="numeric" min="1" max="60" value="12"></label>
+      <label for="tempo">Lowering target (sec)<input id="tempo" type="number" inputmode="decimal" min="0" max="6" step="0.5" value="0"></label>
+    </div>
+    <div><label id="camlbl">Camera</label><div class="seg" role="group" aria-labelledby="camlbl"><button id="camFront" aria-pressed="true">Front (see the count)</button><button id="camBack" aria-pressed="false">Back</button></div></div>
+    <p class="tip">Prop the phone on the floor about 8 ft away, side view, the arm nearest the camera in full view from shoulder to wrist. Front camera lets you see the number; voice counts either way.</p>
+    <details><summary class="tip">Fine-tune the angles</summary>
+      <div class="row2" style="margin-top:10px">
+        <label for="down">Bottom: elbow below <b id="downV"></b>°<input id="down" type="range" min="60" max="130" step="5"></label>
+        <label for="up">Top: elbow above <b id="upV"></b>°<input id="up" type="range" min="130" max="175" step="5"></label>
+      </div>
+    </details>
+    <p class="rules"><b>Stay safe:</b> rest until your breathing settles before each set. Stop if you feel dizzy, see stars, or anything hurts.</p>
+    <button class="btn primary" id="go">Start set</button>
+  </section>
+
+  <section class="card" id="result" hidden aria-labelledby="h-res">
+    <h2 id="h-res">Last set</h2>
+    <p id="resLine"></p>
+    <div class="reps" id="resReps"></div>
+    <p class="rules"><b>Stay safe:</b> rest until your breathing settles before the next set. Stop if you feel dizzy, see stars, or anything hurts.</p>
+    <label for="hand">Your own count (to check accuracy)<input id="hand" type="number" inputmode="numeric" placeholder="e.g. 12"></label>
+    <h2>Test report</h2>
+    <pre id="report"></pre>
+    <button class="btn" id="copy">Copy report</button>
+    <p class="tip" id="copyMsg" aria-live="polite">Share it to help tune the counter.</p>
+  </section>
+</div>
+
+<div id="stage" class="mirror" aria-live="polite">
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="overlay"></canvas>
+  <div class="hud">
+    <div class="top"><span class="state" id="state">Getting ready</span><span class="state" id="fpsTag">– fps</span></div>
+    <div><div class="big" id="count">0<small id="targetTag"></small></div><p class="msg" id="msg"></p></div>
+    <div class="bot"><span class="read" id="readout">elbow –°</span><button class="btn stop" id="stop">Done</button></div>
+  </div>
+</div>
+
+<script type="module">
+{
+const VER = "1.2.2";
+const WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/wasm`;
+const MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+const $ = id => document.getElementById(id);
+const store = { get(k, d){ try{ const v = localStorage.getItem("rc_"+k); return v==null?d:JSON.parse(v); }catch{ return d; } },
+                set(k, v){ try{ localStorage.setItem("rc_"+k, JSON.stringify(v)); }catch{} } };
+
+// ---------- checks list
+const CHECKS = [["secure","Secure page (https)"],["camera","Camera"],["model","Pose model"],["speed","Speed"],["voice","Voice"]];
+const checkState = {};
+function setCheck(k, st, note){ checkState[k] = {st, note}; renderChecks(); }
+function renderChecks(){
+  $("checks").innerHTML = CHECKS.map(([k, name]) => { const c = checkState[k] || {st:"", note:"not tested yet"};
+    return `<li><span class="dot ${c.st}"></span><span>${name}</span><small>${esc(c.note)}</small></li>`; }).join("");
+}
+function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+setCheck("secure", window.isSecureContext ? "ok" : "bad", window.isSecureContext ? "yes" : "no: camera needs https");
+setCheck("voice", "speechSynthesis" in window ? "" : "bad", "speechSynthesis" in window ? "tested when you tap Start" : "not supported");
+
+// ---------- settings
+const ex = $("ex"), down = $("down"), up = $("up"), target = $("target"), tempo = $("tempo");
+ex.value = store.get("ex", "push"); target.value = store.get("target", 12); tempo.value = store.get("tempo", 0);
+let facing = store.get("facing", "user");
+function loadAngles(){ const a = store.get("ang_"+ex.value, {down:100, up:155}); down.value = a.down; up.value = a.up; showAngles(); }
+function showAngles(){ $("downV").textContent = down.value; $("upV").textContent = up.value; }
+function saveSettings(){ store.set("ex", ex.value); store.set("target", +target.value); store.set("tempo", +tempo.value);
+  store.set("ang_"+ex.value, {down:+down.value, up:+up.value}); showAngles(); }
+function showFacing(){ $("camFront").setAttribute("aria-pressed", facing === "user"); $("camBack").setAttribute("aria-pressed", facing !== "user"); }
+loadAngles(); showFacing();
+ex.addEventListener("change", () => { store.set("ex", ex.value); loadAngles(); });
+[down, up, target, tempo].forEach(el => el.addEventListener("input", saveSettings));
+$("camFront").addEventListener("click", () => { facing = "user"; store.set("facing", facing); showFacing(); });
+$("camBack").addEventListener("click", () => { facing = "environment"; store.set("facing", facing); showFacing(); });
+
+// ---------- pose model (loads in the background as soon as the page opens)
+let landmarker = null, delegate = "";
+const modelReady = (async () => {
+  setCheck("model", "wait", "loading…");
+  try {
+    const { FilesetResolver, PoseLandmarker } = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/vision_bundle.mjs`);
+    const files = await FilesetResolver.forVisionTasks(WASM);
+    for (const d of ["GPU", "CPU"]) {
+      try {
+        landmarker = await PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate: d },
+          runningMode: "VIDEO", numPoses: 1, minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5 });
+        delegate = d; break;
+      } catch (e) { if (d === "CPU") throw e; }
+    }
+    setCheck("model", "ok", "ready (" + delegate + ")");
+  } catch (e) { setCheck("model", "bad", "failed: " + (e && e.message || e).toString().slice(0, 60)); }
+})();
+
+// ---------- voice
+let muted = false;
+function say(t){ if (muted || !("speechSynthesis" in window)) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.rate = 1.05; speechSynthesis.speak(u); } catch {} }
+
+// ---------- geometry
+const P = { L:{sh:11, el:13, wr:15, hip:23, an:27}, R:{sh:12, el:14, wr:16, hip:24, an:28} };
+const SIDE_NAME = { L:"left", R:"right" };
+let aspect = 4/3;
+function ang(a, b, c){ // angle at b, in degrees, with x scaled by the frame's aspect ratio
+  const v1x = (a.x - b.x) * aspect, v1y = a.y - b.y, v2x = (c.x - b.x) * aspect, v2y = c.y - b.y;
+  const d = Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y); if (!d) return null;
+  return Math.acos(Math.max(-1, Math.min(1, (v1x*v2x + v1y*v2y) / d))) * 180 / Math.PI;
+}
+const vis = p => p ? (p.visibility ?? 1) : 0;
+
+// ---------- set state
+let S = null, stream = null, wake = null, raf = 0;
+const video = $("video"), canvas = $("overlay"), ctx = canvas.getContext("2d");
+
+function newSet(){
+  return { ex: ex.value, label: ex.options[ex.selectedIndex].text, target: +target.value || 0, tempoT: +tempo.value || 0,
+    down: +down.value, up: +up.value, phase: "arming", count: 0, reps: [], smooth: null,
+    tLower: 0, tBottom: 0, tLift: 0, minAng: 999, lastRepAt: 0, lostSince: 0, lostSaid: false, started: 0,
+    said: {}, frames: 0, fpsT: 0, fps: 0, fpsLog: [], sag: 0, side: "" };
+}
+
+let startId = 0; // bumped by Done, so a set still starting knows it was cancelled
+function stopCamera(){
+  if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
+  try { wake && wake.release(); } catch {} wake = null;
+  $("stage").className = "";
+}
+
+async function startSet(){
+  const id = ++startId;
+  const cancelled = () => { if (id === startId) return false; stopCamera(); return true; };
+  saveSettings();
+  say("Ready"); // the tap unlocks speech on iPhone
+  setCheck("voice", "ok", "spoke \"Ready\": did you hear it?");
+  $("stage").className = "on" + (facing === "user" ? " mirror" : "");
+  $("state").textContent = "Starting camera"; $("count").firstChild.textContent = "0"; $("msg").textContent = "";
+  $("targetTag").textContent = target.value ? "of " + target.value : "";
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } } });
+    if (cancelled()) return;
+    video.srcObject = stream; await video.play();
+    const s = stream.getVideoTracks()[0].getSettings();
+    setCheck("camera", "ok", `${s.width || video.videoWidth}×${s.height || video.videoHeight}`);
+  } catch (e) {
+    setCheck("camera", "bad", (e && e.name) || "blocked");
+    $("state").textContent = "No camera"; $("msg").textContent = "Allow camera access in Safari, then try again.";
+    return;
+  }
+  try { wake = await navigator.wakeLock?.request("screen"); } catch {}
+  if (cancelled()) return;
+  if (!landmarker) { $("state").textContent = "Loading model"; await modelReady; }
+  if (cancelled()) return;
+  if (!landmarker) { $("msg").textContent = "The pose model didn't load. Check your connection."; return; }
+  const set = S = newSet();
+  // 5-second countdown so you can get into position
+  for (let i = 5; i > 0; i--) { if (S !== set) return; $("state").textContent = "Get in position"; $("msg").textContent = String(i); say(String(i)); await new Promise(r => setTimeout(r, 1000)); }
+  if (S !== set) return;
+  say("Go"); $("msg").textContent = ""; S.started = performance.now(); S.lastRepAt = S.started; S.fpsT = S.started;
+  loop();
+}
+
+let lastVT = -1;
+function loop(){
+  if (!S) return;
+  raf = requestAnimationFrame(loop);
+  if (video.readyState < 2 || video.currentTime === lastVT) return;
+  lastVT = video.currentTime;
+  const now = performance.now();
+  if (canvas.width !== video.videoWidth) { canvas.width = video.videoWidth; canvas.height = video.videoHeight; aspect = video.videoWidth / video.videoHeight; }
+  let res; try { res = landmarker.detectForVideo(video, now); } catch { return; }
+  S.frames++;
+  if (now - S.fpsT >= 1000) { S.fps = Math.round(S.frames * 1000 / (now - S.fpsT)); S.fpsLog.push(S.fps); S.frames = 0; S.fpsT = now; $("fpsTag").textContent = S.fps + " fps"; }
+  // auto-end: 10 s without a rep, once at least one rep is in (even if tracking is lost)
+  if (S.count > 0 && now - S.lastRepAt > 10000) { endSet(true); return; }
+  const lm = res.landmarks && res.landmarks[0];
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (!lm) { tracking(false, now); return; }
+  // use the arm the camera sees best, chosen once per set so the angle never mixes both arms
+  const score = s => Math.min(vis(lm[P[s].sh]), vis(lm[P[s].el]), vis(lm[P[s].wr]));
+  const best = score("L") >= score("R") ? "L" : "R";
+  if (!S.side && score(best) >= .5) S.side = best;
+  const side = S.side || best, J = P[side];
+  draw(lm, J);
+  if (score(side) < .5) { tracking(false, now); return; }
+  tracking(true, now);
+  const raw = ang(lm[J.sh], lm[J.el], lm[J.wr]);
+  if (raw == null) return;
+  S.smooth = S.smooth == null ? raw : S.smooth * .55 + raw * .45;
+  const a = S.smooth;
+  $("readout").textContent = `${SIDE_NAME[side]} elbow ${Math.round(a)}° · bottom <${S.down}° · top >${S.up}°`;
+  // body line for pushups: shoulder–hip–ankle
+  if (S.ex === "push" && vis(lm[J.an]) > .5 && vis(lm[J.hip]) > .5) {
+    const body = ang(lm[J.sh], lm[J.hip], lm[J.an]);
+    if (body != null && body < 160 && S.phase !== "arming") S.sag++; else S.sag = 0;
+    if (S.sag > 8) once("sag", "Squeeze glutes");
+  }
+  step(a, now);
+}
+
+function step(a, now){
+  const st = $("state");
+  switch (S.phase) {
+    case "arming": st.textContent = "Straighten your arms"; if (a > S.up) S.phase = "top"; break;
+    case "top": st.textContent = "Top"; if (a < S.up - 10) { S.phase = "lowering"; S.tLower = now; S.minAng = a; } break;
+    case "lowering":
+      st.textContent = "Lowering"; S.minAng = Math.min(S.minAng, a);
+      if (a < S.down) { S.phase = "bottom"; S.tBottom = now; }
+      else if (a > S.up) S.phase = "top"; // came back up without reaching the bottom: not a rep
+      break;
+    case "bottom": st.textContent = "Bottom"; S.minAng = Math.min(S.minAng, a); if (a > S.down + 10) { S.phase = "lifting"; S.tLift = now; } break;
+    case "lifting":
+      st.textContent = "Lifting";
+      if (a < S.down) S.phase = "bottom";
+      else if (a > S.up) {
+        S.phase = "top";
+        const total = (now - S.tLower) / 1000;
+        if (total < .6) break; // too quick to be a real rep: a jitter
+        rep({ lower: (S.tBottom - S.tLower) / 1000, lift: (now - S.tLift) / 1000, depth: S.minAng, at: (now - S.started) / 1000 });
+      }
+      break;
+  }
+}
+
+function rep(r){
+  S.count++; S.lastRepAt = performance.now();
+  r.fast = S.tempoT > 0 && r.lower < S.tempoT - .5;
+  S.reps.push(r);
+  $("count").firstChild.textContent = String(S.count);
+  let line = String(S.count);
+  if (S.target && S.count === S.target - 2) line += ". Two to go";
+  if (S.target && S.count === S.target) line += ". Target. Stop when you're ready";
+  say(line);
+  if (r.fast) { setTimeout(() => say("Slower down"), 700); $("msg").textContent = "Slower on the way down"; }
+  else $("msg").textContent = "";
+  const first = S.reps.slice(0, 2);
+  if (S.reps.length >= 4) {
+    const baseLift = first.reduce((s, x) => s + x.lift, 0) / first.length, baseDepth = Math.min(...first.map(x => x.depth));
+    if (r.lift > baseLift * 1.4) once("slow", "About two left", 1200);
+    if (r.depth > baseDepth + 15) once("range", "Range is dropping", 1200);
+  }
+}
+
+function once(key, text, delay){
+  if (S.said[key]) return; S.said[key] = true;
+  $("msg").textContent = text; setTimeout(() => say(text), delay || 0);
+}
+
+function tracking(ok, now){
+  if (ok) { S.lostSince = 0; S.lostSaid = false; return; }
+  if (!S.lostSince) S.lostSince = now;
+  if (now - S.lostSince > 1000 && !S.lostSaid) { S.lostSaid = true; $("state").textContent = "Can't see your arm"; $("msg").textContent = "Turn your side to the camera"; say("I lost you"); }
+}
+
+function draw(lm, J){
+  const W = canvas.width, H = canvas.height, pt = i => [lm[i].x * W, lm[i].y * H];
+  ctx.lineWidth = Math.max(4, W / 120); ctx.lineCap = "round";
+  const seg = (a, b, col) => { if (vis(lm[a]) < .3 || vis(lm[b]) < .3) return; ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(...pt(a)); ctx.lineTo(...pt(b)); ctx.stroke(); };
+  seg(J.sh, J.hip, "rgba(228,236,238,.7)"); seg(J.hip, J.an, "rgba(228,236,238,.7)");
+  seg(J.sh, J.el, "#6AB3CB"); seg(J.el, J.wr, "#6AB3CB");
+  for (const i of [J.sh, J.el, J.wr, J.hip, J.an]) { if (vis(lm[i]) < .3) continue; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(...pt(i), ctx.lineWidth, 0, 7); ctx.fill(); }
+}
+
+function endSet(auto){
+  if (!S) return;
+  const done = S; S = null;
+  cancelAnimationFrame(raf);
+  stopCamera();
+  const fps = done.fpsLog.length ? Math.round(done.fpsLog.reduce((a, b) => a + b, 0) / done.fpsLog.length) : 0;
+  if (fps) setCheck("speed", fps >= 15 ? "ok" : "wait", fps + " fps average" + (fps < 15 ? ": a bit slow" : ""));
+  say(done.count ? `Set done. ${done.count} reps` : "Set ended");
+  showResult(done, fps, auto);
+}
+
+let lastSet = null, lastFps = 0, lastAuto = false;
+function showResult(d, fps, auto){
+  lastSet = d; lastFps = fps; lastAuto = auto;
+  const avg = k => d.reps.length ? (d.reps.reduce((s, r) => s + r[k], 0) / d.reps.length).toFixed(1) : "–";
+  $("result").hidden = false;
+  $("resLine").textContent = `${d.label}: ${d.count} reps · lowering avg ${avg("lower")} s · lifting avg ${avg("lift")} s` +
+    (d.reps.filter(r => r.fast).length ? ` · ${d.reps.filter(r => r.fast).length} fast` : "") + (Object.keys(d.said).length ? " · cues: " + Object.keys(d.said).join(", ") : "");
+  $("resReps").innerHTML = d.reps.map((r, i) => `<span class="${r.fast ? "fast" : ""}">${i + 1}: ${r.lower.toFixed(1)}s down</span>`).join("");
+  $("hand").value = "";
+  writeReport();
+  $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function writeReport(){
+  const d = lastSet; if (!d) return;
+  const c = k => (checkState[k] ? checkState[k].note : "not tested");
+  $("report").textContent = [
+    "Rep Counter Phase 0 report",
+    "Device: " + navigator.userAgent.replace(/^Mozilla\/5\.0 /, "").slice(0, 120),
+    "Camera: " + c("camera") + " (" + (facing === "user" ? "front" : "back") + ")",
+    "Model: " + c("model"),
+    "Speed: " + (lastFps || "–") + " fps",
+    "Voice: heard it? (yes/no)",
+    "Exercise: " + d.label + ", " + (SIDE_NAME[d.side] || "no") + " side, angles " + d.down + "/" + d.up,
+    "Counted: " + d.count + (d.target ? " of " + d.target : "") + " · my count: " + ($("hand").value || "?"),
+    "Reps (down s / up s / deepest °): " + d.reps.map(r => `${r.lower.toFixed(1)}/${r.lift.toFixed(1)}/${Math.round(r.depth)}`).join(", "),
+    "Cues: " + (Object.keys(d.said).join(", ") || "none") + (lastAuto ? " · ended on its own" : " · ended with Done"),
+  ].join("\n");
+}
+$("hand").addEventListener("input", writeReport);
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("report").textContent); $("copyMsg").textContent = "Copied."; }
+  catch { $("copyMsg").textContent = "Couldn't copy: press and hold the report text to select it."; }
+});
+$("go").addEventListener("click", startSet);
+$("stop").addEventListener("click", () => { startId++; if (S) endSet(false); else stopCamera(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && S) endSet(false); });
+}
+</script>
+</body>
+</html>
