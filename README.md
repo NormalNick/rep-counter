@@ -4,7 +4,7 @@ A phone web page that counts reps and times holds with the camera, and talks you
 
 Why it exists: claude.ai artifacts can't use the camera. This page does the camera work outside claude.ai and gives you a text report to paste back into Claude.
 
-Live: https://normalnick.github.io/rep-counter/ (once GitHub Pages is on)
+Live: https://normalnick.github.io/rep-counter/
 
 ## Use it
 1. Open the link in Safari on your iPhone and allow the camera.
