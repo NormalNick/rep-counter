@@ -17,3 +17,6 @@ Live: https://normalnick.github.io/rep-counter/
 - `index.html`: the whole app (no build step)
 - `SPEC.md`: what it does and the build phases
 - `CLAUDE.md`: context for Claude Code
+
+## Dependencies
+The page downloads MediaPipe from jsDelivr, the pose model from Google Cloud Storage and fonts from Google Fonts, and sends nothing back ([details](SPEC.md#external-dependencies)).

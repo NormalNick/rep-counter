@@ -36,6 +36,17 @@ Angles are starting points, tunable per exercise.
 - Screen wake lock while counting; camera off on Done or when the tab is hidden.
 - No video stored or sent. Settings in localStorage.
 
+## External dependencies
+The page downloads these at load time and never sends anything back. Each host sees the visitor's IP address and browser, as with any website.
+
+| Dependency | Host | Size | Used for | If it's down |
+| --- | --- | --- | --- | --- |
+| The page (`index.html`) | GitHub Pages (normalnick.github.io) | ~25 KB | Everything | Nothing loads |
+| MediaPipe Tasks Vision 1.2.2 (`vision_bundle.mjs`, WASM) | cdn.jsdelivr.net | ~3.3 MB | Pose tracking engine | No counting |
+| Pose Landmarker lite model (float16) | storage.googleapis.com | ~5.8 MB | Pose model | No counting |
+| Barlow, Barlow Condensed fonts | fonts.googleapis.com, fonts.gstatic.com | ~150 KB | Look only | Falls back to system fonts |
+| Voices (speechSynthesis) | Built into the phone | none | Spoken cues | n/a |
+
 ## Build plan
 0. **Now:** publish to GitHub Pages, test one pushup set on an iPhone, tune from the report.
 1. Pushups, pike pushups, hold timers.
