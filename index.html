@@ -138,7 +138,7 @@ setCheck("voice", "speechSynthesis" in window ? "" : "bad", "speechSynthesis" in
 const ex = $("ex"), down = $("down"), up = $("up"), target = $("target"), tempo = $("tempo");
 ex.value = store.get("ex", "push"); target.value = store.get("target", 12); tempo.value = store.get("tempo", 0);
 let facing = store.get("facing", "user");
-function loadAngles(){ const a = store.get("ang_"+ex.value, {down:100, up:155}); down.value = a.down; up.value = a.up; showAngles(); }
+function loadAngles(){ const a = store.get("ang_"+ex.value, {down:100, up:150}); down.value = a.down; up.value = a.up; showAngles(); }
 function showAngles(){ $("downV").textContent = down.value; $("upV").textContent = up.value; }
 function saveSettings(){ store.set("ex", ex.value); store.set("target", +target.value); store.set("tempo", +tempo.value);
   store.set("ang_"+ex.value, {down:+down.value, up:+up.value}); showAngles(); }
@@ -202,7 +202,7 @@ const video = $("video"), canvas = $("overlay"), ctx = canvas.getContext("2d");
 function newSet(){
   return { ex: ex.value, label: ex.options[ex.selectedIndex].text, target: +target.value || 0, tempoT: +tempo.value || 0,
     down: +down.value, up: +up.value, phase: "arming", count: 0, reps: [], smooth: null,
-    tLower: 0, minAng: 999, tMin: 0, tMinLast: 0, peak: 0, tPeak: 0, liftPeak: 0, skipped: [], lastRepAt: 0, lostSince: 0, lostSaid: false, started: 0,
+    tLower: 0, minAng: 999, tMin: 0, tMinLast: 0, peak: 0, tPeak: 0, liftPeak: 0, wasUpright: false, skipped: [], lastRepAt: 0, lostSince: 0, lostSaid: false, started: 0,
     said: {}, frames: 0, fpsT: 0, fps: 0, fpsLog: [], sag: 0, side: "" };
 }
 
@@ -281,6 +281,9 @@ function loop(){
     if (body != null && body < 160 && S.phase !== "arming") S.sag++; else S.sag = 0;
     if (S.sag > 8) once("sag", "Squeeze glutes");
   }
+  // hips well below shoulders = kneeling or standing up, not a pushup
+  const dx = (lm[J.hip].x - lm[J.sh].x) * aspect, dy = lm[J.hip].y - lm[J.sh].y;
+  if (vis(lm[J.hip]) > .5 && dy > Math.abs(dx)) S.wasUpright = true;
   step(a, now);
 }
 
@@ -296,7 +299,7 @@ function step(a, now){
     case "top":
       st.textContent = "Top";
       if (a >= S.peak - 3) { S.peak = Math.max(S.peak, a); S.tPeak = now; }
-      if (a < S.up - 10) { S.phase = "lowering"; S.tLower = now; S.minAng = 999; trackMin(a, now); }
+      if (a < S.up - 10) { S.phase = "lowering"; S.tLower = now; S.minAng = 999; S.wasUpright = false; trackMin(a, now); }
       break;
     case "lowering":
       st.textContent = "Lowering"; trackMin(a, now);
@@ -313,6 +316,7 @@ function step(a, now){
       else if (a > S.up) {
         const total = (now - S.tLower) / 1000;
         if (total < .6) skip(`too quick (${total.toFixed(2)}s)`, now);
+        else if (S.wasUpright) skip("body upright", now);
         else rep({ lower: (S.tMin - S.tPeak) / 1000, lift: (now - S.tMinLast) / 1000, depth: S.minAng, top: S.peak, at: (now - S.started) / 1000 });
         toTop(a, now);
       }
@@ -394,7 +398,7 @@ function writeReport(){
     "Voice: heard it? (yes/no) · " + ("speechSynthesis" in window ? voiceSummary() : "not supported"),
     "Exercise: " + d.label + ", " + (SIDE_NAME[d.side] || "no") + " side, angles " + d.down + "/" + d.up,
     "Counted: " + d.count + (d.target ? " of " + d.target : "") + " · my count: " + ($("hand").value || "?"),
-    "Reps (down s / up s / deepest ° / top °): " + d.reps.map(r => `${r.lower.toFixed(1)}/${r.lift.toFixed(1)}/${Math.round(r.depth)}/${Math.round(r.top)}`).join(", "),
+    "Reps (at s: down s / up s / deepest ° / top °): " + d.reps.map(r => `${r.at.toFixed(1)}: ${r.lower.toFixed(1)}/${r.lift.toFixed(1)}/${Math.round(r.depth)}/${Math.round(r.top)}`).join(", "),
     "Not counted: " + (d.skipped.join("; ") || "none"),
     "Cues: " + (Object.keys(d.said).join(", ") || "none") + (lastAuto ? " · ended on its own" : " · ended with Done"),
   ].join("\n");

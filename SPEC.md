@@ -9,7 +9,7 @@ Count reps and time holds live from a phone propped on the floor, with voice cue
 ## Exercises
 | Exercise | Mode | One rep / clock runs when | Phase |
 | --- | --- | --- | --- |
-| Pushup, pike pushup | Reps | Elbow < ~100°, then > ~155° | 0–1 |
+| Pushup, pike pushup | Reps | Elbow < ~100°, then > ~150°, body not upright | 0–1 |
 | Crow, tuck L-sit, wall handstand, hollow body, side plank | Hold | Position held (feet up, hips up, body in line) | 1 |
 | Pistol, split squat, step-down | Reps, L then R | Knee bends and straightens | 2 |
 | Row, RDL, single-leg deadlift, pull-up | Reps | Hinge or pull and back | 4 |
