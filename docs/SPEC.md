@@ -79,6 +79,7 @@ The page downloads these at load time and never sends anything back. Each host s
 Newest first. Plans for larger changes live next to this file in `docs/`.
 
 ### Ready for end users ([plan](plan-end-user-ready.md))
+- **2026-11-27, phone test feedback:** the count on the camera screen is about twice as big (62% of the screen width, at most 45% of its height).
 - **2026-11-27, code review fixes.**
   - **Copy result** for everyone: date, exercise, reps, average tempo, spoken cues. Developer mode copies the full report.
   - If the tracker fails to load, a line under Start says so.

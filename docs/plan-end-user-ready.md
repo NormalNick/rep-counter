@@ -59,6 +59,7 @@ Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/cr
 ### 4. Camera screen readable from 8 ft (issue 3, P1)
 - **Countdown:** the 5-4-3-2-1 goes in the big number, with "get in position" under it.
 - **Top label:** coaching words only ("Starting camera…", "Straighten your arms", "Can't see your arm"). It's larger (2rem) and hidden when empty. It clears once you're tracked again.
+- **Count size:** done early after a phone test: about twice as big, sized to the screen.
 - **VoiceOver:** only the cue line is read aloud, not the whole screen.
 - **Done:** stays bottom right when the developer readout is hidden.
 - Check: the camera screen in the browser preview at phone size. The real check is your next set on the phone.
