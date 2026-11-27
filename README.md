@@ -21,8 +21,8 @@ Open https://normalnick.github.io/rep-counter/?dev=1 to see tracking details, tu
 - `rep-logic.js`: rep counting logic, shared by the page and the tests
 - `dev-mode.js`: developer mode switch
 - `tests/`: run `node --test tests/`; `node tests/build-report.mjs` writes a visual report
-- `docs/SPEC.md`: what it does, build phases and change history
-- `docs/`: plans for larger changes
+- `docs/SPEC.md`: what it does and change history
+- `docs/PLAN.md`: all plans, including the phase roadmap
 - `CLAUDE.md`: context for Claude Code
 
 ## Dependencies

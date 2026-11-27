@@ -14,7 +14,7 @@ Count reps and time holds live from a phone propped on the floor, with voice cue
 | Pistol, split squat, step-down | Reps, L then R | Knee bends and straightens | 2 |
 | Row, RDL, single-leg deadlift, pull-up | Reps | Hinge or pull and back | 4 |
 
-Angles are starting points, tunable per exercise.
+Angles are starting points, tunable per exercise in developer mode. Phases and all other plans: [PLAN.md](PLAN.md).
 
 ## Flow
 1. Pick exercise, target reps, optional lowering time.
@@ -62,23 +62,16 @@ The page downloads these at load time and never sends anything back. Each host s
 | Barlow, Barlow Condensed fonts | fonts.googleapis.com, fonts.gstatic.com | ~150 KB | Look only | Falls back to system fonts |
 | Voices (speechSynthesis) | Built into the phone | none | Spoken cues | n/a |
 
-## Build plan
-0. Publish to GitHub Pages, test pushups on an iPhone, tune from the report. Done.
-1. Pushups, pike pushups (done), hold timers.
-   - **Now:** make the page ready for end users: [plan-end-user-ready.md](plan-end-user-ready.md).
-2. Single-leg squats with left/right switching.
-3. Tempo and quality warnings everywhere.
-4. Rows, RDLs, pull-ups.
-
 ## Done when
 - Counts within 1 rep of a hand count on 19 of 20 sets.
 - Holds within 1 s of a stopwatch.
 - A set needs at most 2 taps from start to result.
 
 ## Change history
-Newest first. Plans for larger changes live next to this file in `docs/`.
+Newest first. Plans: [PLAN.md](PLAN.md).
 
-### Ready for end users ([plan](plan-end-user-ready.md))
+### Ready for end users ([plan](PLAN.md))
+- **2026-11-27:** all plans moved into `PLAN.md`, including the phase roadmap that was in this file.
 - **2026-11-27:** links to switch modes: **Developer mode** at the bottom of the page, **Back to normal mode** at the top in developer mode; README links straight to `?dev=1`.
 - **2026-11-27, phone test feedback:** a line under Start says to turn off silent mode (the iPhone silent switch mutes the spoken count, and a web page can't detect it).
 - **2026-11-27, phone test feedback:** the count on the camera screen is about twice as big (62% of the screen width, at most 45% of its height).

@@ -1,14 +1,14 @@
 # Rep Counter: notes for Claude Code
 
 ## What this is
-A phone web page that uses the camera to count reps and time holds live, with voice cues, for home bodyweight training. Anyone can open it. Spec and change history: `docs/SPEC.md`. Current work: `docs/plan-end-user-ready.md`.
+A phone web page that uses the camera to count reps and time holds live, with voice cues, for home bodyweight training. Anyone can open it. Spec and change history: `docs/SPEC.md`. All plans (current work and roadmap): `docs/PLAN.md`.
 
 ## Files
 - `index.html`: the page. `rep-logic.js`: pure rep logic (ES module). `dev-mode.js`: `?dev=1` switch, classic script in `<head>`.
 - Tests: `node --test tests/`. Visual report: `node tests/build-report.mjs` (re-run after logic changes).
 
 ## How to work here
-- **Plan first** for anything beyond a small fix: write `docs/plan-<change>.md` with steps and tests, review it with the user, and don't start until they approve. Ask before every commit and push.
+- **Plan first** for anything beyond a small fix: add the steps and tests to `docs/PLAN.md`, review it with the user, and don't start until they approve. Ask before every commit and push.
 - **Ask, don't guess:** if a request is unclear or conflicts with this file or SPEC, say so before coding.
 - **Surgical changes:** touch only what the task needs. Keep the compact style of `index.html`; don't reformat, rename or tidy nearby code. Remove only what your change made unused.
 - **Done means:** `node --test tests/` passes; counting changes get a scenario from a real phone report in `tests/scenarios.mjs`; UI changes are checked at 375 px in normal mode and with `?dev=1`; `docs/SPEC.md` change history is updated.

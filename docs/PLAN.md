@@ -1,8 +1,12 @@
-# Plan: make the page ready for end users, with a developer mode
+# Rep Counter plans
+
+All plans live in this file: the current change first, then the [roadmap](#roadmap) of later phases.
+
+**Now: make the page ready for end users, with a developer mode.** What's been built is in the change history in [SPEC.md](SPEC.md#change-history).
 
 Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/critique/`). It fixes all five priority issues. The rep-counting logic stays the same.
 
-**Status:** steps 1–2 done (Nov 27, 2026), not yet committed. Next: step 3.
+**Status:** steps 1–2 done and live, plus fixes from code review and phone tests (Nov 27, 2026). Next: step 3.
 
 ## Approach
 - Work in small steps. Each step gets its tests first, then the code, then a check.
@@ -34,7 +38,7 @@ Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/cr
   - "Your own count", the Test report and Copy report
   - phase names (Top / Lowering / Bottom / Lifting)
   - raw error text
-- **Top of the page in developer mode:** a "Developer mode · Turn off" line.
+- **Top of the page in developer mode:** a "Developer mode · Back to normal mode" line. In normal mode, a **Developer mode** link at the bottom turns it on.
 - **Copy changes:**
   - Page title: "Rep Counter".
   - Subtitle: "Counts your reps out loud. Video stays on your phone."
@@ -45,8 +49,11 @@ Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/cr
   - 4 tests in `tests/dev-mode.test.mjs`.
   - The browser check passed at phone size in both modes, with no console errors.
   - Pulled forward from step 4: Done stays bottom right, and the empty top label is hidden.
+  - After code review: normal users get **Copy result** (a short text to paste into Claude); saved angle tweaks apply only in developer mode.
 
 ### 3. Loading and errors on the Start button (issue 2, P1)
+- **Already done:** the "Couldn't load the tracker" line under Start (code review), and "Turn off silent mode to hear the count." under Start (phone test: the silent switch mutes the voice).
+- **Voice log:** reset the voice numbers at the start of each set; they add up across sets today, which makes the report misleading.
 - **Start button:**
   - Shows "Loading tracker…" (disabled) until the model is ready, then "Start set".
   - If the model fails, it becomes "Try again" (reloads the page), with the line "Couldn't load the tracker. Check your internet connection and try again."
@@ -74,6 +81,7 @@ Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/cr
   - "The set stopped when you left the app." when you switched apps.
   - No reps: "No reps counted. Check that your arm shows from shoulder to wrist."
   - Otherwise: "Nice work."
+- **First rep's lowering time:** a phone report showed 4.4 s on rep 1 against about 0.9 s on the others, probably the time held in plank before starting. Prove it with a test first, then fix it, since it inflates the average in Copy result.
 - **Per-rep lowering times:** shown only when the slow-lowering reminder is on, or in developer mode.
 - **Next set:** a **Start next set** button under the rest reminder.
 - **Done during the countdown:** goes back to setup quietly, with no empty result.
@@ -85,17 +93,28 @@ Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/cr
 - **Camera:** "Front" / "Back". The tip explains that the front camera lets you see the count.
 - **Layout:** Exercise and Target reps sit side by side.
 - **Tap targets:** at least 44 px for the menu, the fields, "Fine-tune the angles" and the sliders.
-- **Browser defaults:** the text-selection colour and links use the teal accent.
+- **Browser defaults:** the text-selection colour uses the teal accent (links already do).
 - Check in the browser: nothing wraps or overflows at 375 px, and tap targets are measured at ≥ 44 px.
 
 ### 7. Final checks, then your OK
 1. `node --test tests/` passes.
 2. The Impeccable detector is clean on `index.html`.
 3. Browser at 375 px and desktop, with and without `?dev=1`: screenshots for you.
-4. Docs: README notes developer mode (`?dev=1`); CLAUDE.md lists `rep-logic.js` and the tests.
+4. Docs: README notes developer mode (`?dev=1`); CLAUDE.md lists `rep-logic.js` and the tests. (Done early.)
 5. **I show you the changes and wait for your yes before committing and pushing.**
 6. After the push: you do one pushup set on the iPhone, in normal mode and in `?dev=1`.
 
 ## Not in this change
 - Mute button, fixing a wrong count, hold timers (next phase).
 - Self-hosting the libraries (decided against).
+
+## Roadmap
+Phases referred to in the Exercises table in [SPEC.md](SPEC.md#exercises).
+
+0. Publish to GitHub Pages, test pushups on an iPhone, tune from the report. **Done.**
+1. Pushups and pike pushups (**done**), then hold timers: crow, tuck L-sit, wall handstand, hollow body, side plank.
+   - **Now:** this plan (ready for end users).
+   - **Next:** hold timers, mute button, fixing a wrong count.
+2. Single-leg squats with left/right switching: pistol, split squat, step-down.
+3. Tempo and quality warnings everywhere.
+4. Rows, RDLs, single-leg deadlifts, pull-ups.
