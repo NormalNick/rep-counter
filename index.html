@@ -169,7 +169,20 @@ const modelReady = (async () => {
 
 // ---------- voice
 let muted = false;
-function say(t){ if (muted || !("speechSynthesis" in window)) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.rate = 1.05; speechSynthesis.speak(u); } catch {} }
+const voiceLog = { asked: 0, started: 0, ended: 0, errors: {} }; // shows in the report whether iOS actually spoke
+function say(t){
+  if (muted || !("speechSynthesis" in window)) return;
+  try {
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.rate = 1.05;
+    u.onstart = () => voiceLog.started++; u.onend = () => voiceLog.ended++;
+    u.onerror = e => { voiceLog.errors[e.error] = (voiceLog.errors[e.error] || 0) + 1; };
+    voiceLog.asked++; speechSynthesis.speak(u);
+  } catch (e) { voiceLog.errors[e.name] = (voiceLog.errors[e.name] || 0) + 1; }
+}
+function voiceSummary(){
+  const errs = Object.entries(voiceLog.errors).map(([k, n]) => `${k} ${n}`).join(", ") || "none";
+  return `asked ${voiceLog.asked}, started ${voiceLog.started}, ended ${voiceLog.ended}, errors: ${errs}, voices: ${speechSynthesis.getVoices().length}`;
+}
 
 // ---------- geometry
 const P = { L:{sh:11, el:13, wr:15, hip:23, an:27}, R:{sh:12, el:14, wr:16, hip:24, an:28} };
@@ -189,7 +202,7 @@ const video = $("video"), canvas = $("overlay"), ctx = canvas.getContext("2d");
 function newSet(){
   return { ex: ex.value, label: ex.options[ex.selectedIndex].text, target: +target.value || 0, tempoT: +tempo.value || 0,
     down: +down.value, up: +up.value, phase: "arming", count: 0, reps: [], smooth: null,
-    tLower: 0, tBottom: 0, tLift: 0, minAng: 999, lastRepAt: 0, lostSince: 0, lostSaid: false, started: 0,
+    tLower: 0, minAng: 999, tMin: 0, tMinLast: 0, peak: 0, tPeak: 0, liftPeak: 0, skipped: [], lastRepAt: 0, lostSince: 0, lostSaid: false, started: 0,
     said: {}, frames: 0, fpsT: 0, fps: 0, fpsLog: [], sag: 0, side: "" };
 }
 
@@ -271,25 +284,37 @@ function loop(){
   step(a, now);
 }
 
+function toTop(a, now){ S.phase = "top"; S.peak = a; S.tPeak = now; }
+// lowering = last moment near the top -> first moment at the deepest point; lifting = last moment near the bottom -> top
+function trackMin(a, now){ if (a < S.minAng) { S.minAng = a; S.tMin = now; } if (a <= S.minAng + 3) S.tMinLast = now; }
+function skip(why, now){ S.skipped.push(`${why} at ${((now - S.started) / 1000).toFixed(1)}s`); }
+
 function step(a, now){
   const st = $("state");
   switch (S.phase) {
-    case "arming": st.textContent = "Straighten your arms"; if (a > S.up) S.phase = "top"; break;
-    case "top": st.textContent = "Top"; if (a < S.up - 10) { S.phase = "lowering"; S.tLower = now; S.minAng = a; } break;
-    case "lowering":
-      st.textContent = "Lowering"; S.minAng = Math.min(S.minAng, a);
-      if (a < S.down) { S.phase = "bottom"; S.tBottom = now; }
-      else if (a > S.up) S.phase = "top"; // came back up without reaching the bottom: not a rep
+    case "arming": st.textContent = "Straighten your arms"; if (a > S.up) toTop(a, now); break;
+    case "top":
+      st.textContent = "Top";
+      if (a >= S.peak - 3) { S.peak = Math.max(S.peak, a); S.tPeak = now; }
+      if (a < S.up - 10) { S.phase = "lowering"; S.tLower = now; S.minAng = 999; trackMin(a, now); }
       break;
-    case "bottom": st.textContent = "Bottom"; S.minAng = Math.min(S.minAng, a); if (a > S.down + 10) { S.phase = "lifting"; S.tLift = now; } break;
-    case "lifting":
-      st.textContent = "Lifting";
+    case "lowering":
+      st.textContent = "Lowering"; trackMin(a, now);
       if (a < S.down) S.phase = "bottom";
+      else if (a > S.up) { skip(`not deep enough (${Math.round(S.minAng)}°)`, now); toTop(a, now); }
+      break;
+    case "bottom":
+      st.textContent = "Bottom"; trackMin(a, now);
+      if (a > S.down + 10) { S.phase = "lifting"; S.liftPeak = a; }
+      break;
+    case "lifting":
+      st.textContent = "Lifting"; S.liftPeak = Math.max(S.liftPeak, a);
+      if (a < S.down) { skip(`arms not straight (${Math.round(S.liftPeak)}°)`, now); S.phase = "bottom"; }
       else if (a > S.up) {
-        S.phase = "top";
         const total = (now - S.tLower) / 1000;
-        if (total < .6) break; // too quick to be a real rep: a jitter
-        rep({ lower: (S.tBottom - S.tLower) / 1000, lift: (now - S.tLift) / 1000, depth: S.minAng, at: (now - S.started) / 1000 });
+        if (total < .6) skip(`too quick (${total.toFixed(2)}s)`, now);
+        else rep({ lower: (S.tMin - S.tPeak) / 1000, lift: (now - S.tMinLast) / 1000, depth: S.minAng, top: S.peak, at: (now - S.started) / 1000 });
+        toTop(a, now);
       }
       break;
   }
@@ -304,7 +329,7 @@ function rep(r){
   if (S.target && S.count === S.target - 2) line += ". Two to go";
   if (S.target && S.count === S.target) line += ". Target. Stop when you're ready";
   say(line);
-  if (r.fast) { setTimeout(() => say("Slower down"), 700); $("msg").textContent = "Slower on the way down"; }
+  if (r.fast) { setTimeout(() => say("Slow down"), 700); $("msg").textContent = "Slower on the way down"; }
   else $("msg").textContent = "";
   const first = S.reps.slice(0, 2);
   if (S.reps.length >= 4) {
@@ -366,10 +391,11 @@ function writeReport(){
     "Camera: " + c("camera") + " (" + (facing === "user" ? "front" : "back") + ")",
     "Model: " + c("model"),
     "Speed: " + (lastFps || "–") + " fps",
-    "Voice: heard it? (yes/no)",
+    "Voice: heard it? (yes/no) · " + ("speechSynthesis" in window ? voiceSummary() : "not supported"),
     "Exercise: " + d.label + ", " + (SIDE_NAME[d.side] || "no") + " side, angles " + d.down + "/" + d.up,
     "Counted: " + d.count + (d.target ? " of " + d.target : "") + " · my count: " + ($("hand").value || "?"),
-    "Reps (down s / up s / deepest °): " + d.reps.map(r => `${r.lower.toFixed(1)}/${r.lift.toFixed(1)}/${Math.round(r.depth)}`).join(", "),
+    "Reps (down s / up s / deepest ° / top °): " + d.reps.map(r => `${r.lower.toFixed(1)}/${r.lift.toFixed(1)}/${Math.round(r.depth)}/${Math.round(r.top)}`).join(", "),
+    "Not counted: " + (d.skipped.join("; ") || "none"),
     "Cues: " + (Object.keys(d.said).join(", ") || "none") + (lastAuto ? " · ended on its own" : " · ended with Done"),
   ].join("\n");
 }
