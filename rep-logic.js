@@ -81,3 +81,19 @@ export function cameraErrorText(name){
   if (name === "NotFoundError") return "No camera found on this device.";
   return "Couldn't start the camera. Close other apps that use it, then try again.";
 }
+
+/** Arm nearest the camera ("L" or "R"): a vote over frames by shoulder depth z (smaller = closer), using frames where both shoulders are seen. */
+export function nearSide(frames){
+  let left = 0, right = 0;
+  for (const lm of frames) {
+    const l = lm[11], r = lm[12];
+    if ((l.visibility ?? 1) < .5 || (r.visibility ?? 1) < .5) continue;
+    if (l.z < r.z) left++; else right++;
+  }
+  return left >= right ? "L" : "R";
+}
+
+/** Developer report line: how often tracking was lost for over a second, for how long, and the lowest elbow angle seen. */
+export function trackingText(lost, lostMs, lowest){
+  return `lost ${lost}× (${(lostMs / 1000).toFixed(1)} s), lowest elbow ${lowest == null ? "–" : Math.round(lowest) + "°"}`;
+}

@@ -128,7 +128,7 @@ a{color:var(--accent)}
 </div>
 
 <script type="module">
-import { step, rangeDropping, angle, isUpright, resultText, activeAngles, cameraErrorText } from "./rep-logic.js";
+import { step, rangeDropping, angle, isUpright, resultText, activeAngles, cameraErrorText, nearSide, trackingText } from "./rep-logic.js";
 {
 const VER = "1.2.2";
 const WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/wasm`;
@@ -219,7 +219,7 @@ function newSet(){
   return { ex: ex.value, label: ex.options[ex.selectedIndex].text, target: +target.value || 0, tempoT: +tempo.value || 0,
     down: +down.value, up: +up.value, phase: "arming", count: 0, reps: [], smooth: null,
     tLower: 0, minAng: 999, tMin: 0, tMinLast: 0, peak: 0, tPeak: 0, liftPeak: 0, wasUpright: false, skipped: [], lastRepAt: 0, lostSince: 0, lostSaid: false, started: 0,
-    said: {}, frames: 0, fpsT: 0, fps: 0, fpsLog: [], sag: 0, side: "" };
+    said: {}, frames: 0, fpsT: 0, fps: 0, fpsLog: [], sag: 0, side: "", sideFrames: [], lost: 0, lostMs: 0, lowest: null };
 }
 
 let startId = 0; // bumped by Done, so a set still starting knows it was cancelled
@@ -277,11 +277,15 @@ function loop(){
   const lm = res.landmarks && res.landmarks[0];
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!lm) { tracking(false, now); return; }
-  // use the arm the camera sees best, chosen once per set so the angle never mixes both arms
+  // use the arm nearest the camera, chosen once per set from the first 10 tracked frames so the angle never mixes both arms
   const score = s => Math.min(vis(lm[P[s].sh]), vis(lm[P[s].el]), vis(lm[P[s].wr]));
-  const best = score("L") >= score("R") ? "L" : "R";
-  if (!S.side && score(best) >= .5) S.side = best;
-  const side = S.side || best, J = P[side];
+  if (!S.side) {
+    const seen = Math.max(score("L"), score("R")) >= .5;
+    if (seen) S.sideFrames.push(lm);
+    if (S.sideFrames.length < 10) { tracking(seen, now); return; }
+    S.side = nearSide(S.sideFrames);
+  }
+  const side = S.side, J = P[side];
   draw(lm, J);
   if (score(side) < .5) { tracking(false, now); return; }
   tracking(true, now);
@@ -289,6 +293,7 @@ function loop(){
   if (raw == null) return;
   S.smooth = S.smooth == null ? raw : S.smooth * .55 + raw * .45;
   const a = S.smooth;
+  if (S.lowest == null || a < S.lowest) S.lowest = a;
   $("readout").textContent = `${SIDE_NAME[side]} elbow ${Math.round(a)}° · bottom <${S.down}° · top >${S.up}°`;
   // body line for pushups: shoulder–hip–ankle
   if (S.ex === "push" && vis(lm[J.an]) > .5 && vis(lm[J.hip]) > .5) {
@@ -330,9 +335,9 @@ function once(key, text, delay){
 }
 
 function tracking(ok, now){
-  if (ok) { S.lostSince = 0; S.lostSaid = false; return; }
+  if (ok) { if (S.lostSaid) S.lostMs += now - S.lostSince; S.lostSince = 0; S.lostSaid = false; return; }
   if (!S.lostSince) S.lostSince = now;
-  if (now - S.lostSince > 1000 && !S.lostSaid) { S.lostSaid = true; $("state").textContent = "Can't see your arm"; $("msg").textContent = "Turn your side to the camera"; say("I lost you"); }
+  if (now - S.lostSince > 1000 && !S.lostSaid) { S.lostSaid = true; S.lost++; $("state").textContent = "Can't see your arm"; $("msg").textContent = "Turn your side to the camera"; say("I lost you"); }
 }
 
 function draw(lm, J){
@@ -378,6 +383,7 @@ function writeReport(){
     "Speed: " + (lastFps || "–") + " fps",
     "Voice: heard it? (yes/no) · " + ("speechSynthesis" in window ? voiceSummary() : "not supported"),
     "Exercise: " + d.label + ", " + (SIDE_NAME[d.side] || "no") + " side, angles " + d.down + "/" + d.up,
+    "Tracking: " + trackingText(d.lost, d.lostMs, d.lowest),
     "Counted: " + d.count + (d.target ? " of " + d.target : "") + " · my count: " + ($("hand").value || "?"),
     "Reps (at s: down s / up s / deepest ° / top °): " + d.reps.map(r => `${r.at.toFixed(1)}: ${r.lower.toFixed(1)}/${r.lift.toFixed(1)}/${Math.round(r.depth)}/${Math.round(r.top)}`).join(", "),
     "Not counted: " + (d.skipped.join("; ") || "none"),

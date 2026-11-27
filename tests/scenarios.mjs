@@ -31,6 +31,9 @@ export const MIXED_MISSES = [[0,170],[0.5,170],[1.0,65],[1.3,65],[1.6,170],
   [1.8,170],[2.05,65],[2.3,170],
   [2.5,170],[2.8,120],[3.1,170],
   [3.4,170],[3.8,65],[4.0,140],[4.3,65],[4.7,170]];
+// Six pushups seen only above 145 degrees: the far arm hides on the way down (fourth pushup report).
+export const ARM_LOST_BELOW_145 = [[0,170],[0.5,170],[1.0,146],[1.4,170],[2.4,146],[2.8,170],[3.8,146],[4.2,170],
+  [5.2,146],[5.6,170],[6.6,146],[7.0,170],[8.0,146],[8.4,170]];
 // One rep: 0.5 s down, 0.3 s pause at the bottom, 0.3 s up.
 export const ONE_REP = [[0,170],[0.5,170],[1.0,65],[1.3,65],[1.6,170]];
 
@@ -46,6 +49,8 @@ export const SCENARIOS = [
     expect: { count: 2, skipped: ["too quick", "not deep enough (120°)", "arms not straight (140°)"] } },
   { title: "One rep: lowering and lifting times", source: "0.5 s down, 0.3 s pause, 0.3 s up", path: ONE_REP, up: 150,
     expect: { count: 1, skipped: [] } },
+  { title: "Far arm: only straight-arm angles seen", source: "Fourth pushup report: 0 of 6, nothing logged", path: ARM_LOST_BELOW_145, up: 155,
+    expect: { count: 0, skipped: [] } },
 ];
 
 /** Range-cue cases: [label, depth, deepest of first two reps, bottom line, expected cue]. */

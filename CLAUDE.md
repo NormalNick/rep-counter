@@ -32,7 +32,7 @@ A claude.ai artifact can't use the camera: the artifact frame blocks camera acce
 - MediaPipe Tasks Vision (`@mediapipe/tasks-vision`, pinned) from jsdelivr; `pose_landmarker_lite` model; GPU delegate with CPU fallback.
 - Rep counting: smoothed joint angle + state machine with hysteresis (arming, top, lowering, bottom, lifting, top = one rep); a rep takes at least 0.6 s.
 - Pushups use elbow angle; bottom < 100°, top > 150°. Angles can be tuned only in developer mode (`?dev=1`); everyone else uses the defaults. Reps while the hips are well below the shoulders (kneeling, standing up) don't count.
-- Side view: uses the arm the camera sees best.
+- Side view: uses the arm nearest the camera (shoulder depth, voted over the first 10 tracked frames).
 
 ## Style
 Barlow Condensed / Barlow, teal accent (#255F73 light, #6AB3CB dark). Phone-first, 44px+ tap targets, big numbers readable from 8 ft. Plain, kind wording.

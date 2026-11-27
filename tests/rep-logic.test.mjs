@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rangeDropping, angle, isUpright, resultText, activeAngles, DEFAULT_ANGLES, cameraErrorText } from "../rep-logic.js";
-import { newState, run, TOP_155, GETTING_UP, GETTING_UP_FROM, MIXED_MISSES, ONE_REP, RANGE_CASES } from "./scenarios.mjs";
+import { rangeDropping, angle, isUpright, resultText, activeAngles, DEFAULT_ANGLES, cameraErrorText, nearSide, trackingText } from "../rep-logic.js";
+import { newState, run, TOP_155, GETTING_UP, GETTING_UP_FROM, MIXED_MISSES, ONE_REP, RANGE_CASES, ARM_LOST_BELOW_145 } from "./scenarios.mjs";
 
 test("a rep topping out at 155 is missed with a 155 top line", () => {
   const S = newState(155);
@@ -85,4 +85,27 @@ test("camera errors map to plain messages", () => {
   assert.match(cameraErrorText("SecurityError"), /^Camera is blocked\./);
   assert.equal(cameraErrorText("NotFoundError"), "No camera found on this device.");
   assert.equal(cameraErrorText("NotReadableError"), "Couldn't start the camera. Close other apps that use it, then try again.");
+});
+
+test("only straight-arm angles seen: nothing counted, nothing logged", () => {
+  const S = newState(155);
+  assert.equal(run(S, ARM_LOST_BELOW_145).length, 0);
+  assert.deepEqual(S.skipped, []);
+});
+
+/** A frame with shoulders at depths zL, zR (smaller = closer) and visibilities vL, vR. */
+const frame = (zL, zR, vL = .9, vR = .9) => { const lm = []; lm[11] = { z: zL, visibility: vL }; lm[12] = { z: zR, visibility: vR }; return lm; };
+
+test("nearSide picks the shoulder closer to the camera, whatever the visibility", () => {
+  assert.equal(nearSide([frame(-.2, .1, .7, .99), frame(-.1, .2, .7, .99), frame(.1, -.1, .7, .99)]), "L");
+  assert.equal(nearSide([frame(.2, -.1), frame(.3, -.2), frame(-.1, .1)]), "R");
+});
+
+test("nearSide ignores frames where a shoulder isn't seen", () => {
+  assert.equal(nearSide([frame(.5, -.5, .9, .2), frame(-.1, .1), frame(-.2, .2)]), "L");
+});
+
+test("tracking line shows losses, time lost and lowest elbow angle", () => {
+  assert.equal(trackingText(8, 12345, 141.6), "lost 8× (12.3 s), lowest elbow 142°");
+  assert.equal(trackingText(0, 0, null), "lost 0× (0.0 s), lowest elbow –");
 });
