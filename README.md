@@ -11,6 +11,7 @@ Live: https://normalnick.github.io/rep-counter/
 2. Pick the exercise and your target reps, then tap **Start set**.
 3. Prop the phone on the floor about 8 ft away, side view, and get into position during the 5-second countdown.
 4. Tap **Done** when finished (or it ends on its own after 10 s with no rep).
+5. Tap **Copy result** and paste it into Claude to log the set.
 
 ## Developer mode
 Open the page with `?dev=1` to see tracking details, tune the angles, and copy a test report; `?dev=0` turns it off.

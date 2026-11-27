@@ -95,6 +95,7 @@ html:not(.dev) .dev-only{display:none!important}
     </details>
     <p class="rules"><b>Stay safe:</b> rest until your breathing settles before each set. Stop if you feel dizzy, see stars, or anything hurts.</p>
     <button class="btn primary" id="go">Start set</button>
+    <p class="tip" id="goMsg" role="status" hidden></p>
   </section>
 
   <section class="card" id="result" hidden aria-labelledby="h-res">
@@ -106,9 +107,9 @@ html:not(.dev) .dev-only{display:none!important}
     <label for="hand">Your own count (to check accuracy)<input id="hand" type="number" inputmode="numeric" placeholder="e.g. 12"></label>
     <h2>Test report</h2>
     <pre id="report"></pre>
-    <button class="btn" id="copy">Copy report</button>
-    <p class="tip" id="copyMsg" aria-live="polite">Share it to help tune the counter.</p>
     </div>
+    <button class="btn" id="copy">Copy result</button>
+    <p class="tip" id="copyMsg" aria-live="polite">Paste it into Claude to log your set.</p>
   </section>
 </div>
 
@@ -123,12 +124,13 @@ html:not(.dev) .dev-only{display:none!important}
 </div>
 
 <script type="module">
-import { step, rangeDropping, angle, isUpright } from "./rep-logic.js";
+import { step, rangeDropping, angle, isUpright, resultText, activeAngles } from "./rep-logic.js";
 {
 const VER = "1.2.2";
 const WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/wasm`;
 const MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
 const $ = id => document.getElementById(id);
+const DEV = document.documentElement.classList.contains("dev");
 const store = { get(k, d){ try{ const v = localStorage.getItem("rc_"+k); return v==null?d:JSON.parse(v); }catch{ return d; } },
                 set(k, v){ try{ localStorage.setItem("rc_"+k, JSON.stringify(v)); }catch{} } };
 
@@ -148,10 +150,10 @@ setCheck("voice", "speechSynthesis" in window ? "" : "bad", "speechSynthesis" in
 const ex = $("ex"), down = $("down"), up = $("up"), target = $("target"), tempo = $("tempo");
 ex.value = store.get("ex", "push"); target.value = store.get("target", 12); tempo.value = store.get("tempo", 0);
 let facing = store.get("facing", "user");
-function loadAngles(){ const a = store.get("ang_"+ex.value, {down:100, up:150}); down.value = a.down; up.value = a.up; showAngles(); }
+function loadAngles(){ const a = activeAngles(DEV, store.get("ang_"+ex.value, null)); down.value = a.down; up.value = a.up; showAngles(); }
 function showAngles(){ $("downV").textContent = down.value; $("upV").textContent = up.value; }
 function saveSettings(){ store.set("ex", ex.value); store.set("target", +target.value); store.set("tempo", +tempo.value);
-  store.set("ang_"+ex.value, {down:+down.value, up:+up.value}); showAngles(); }
+  if (DEV) store.set("ang_"+ex.value, {down:+down.value, up:+up.value}); showAngles(); }
 function showFacing(){ $("camFront").setAttribute("aria-pressed", facing === "user"); $("camBack").setAttribute("aria-pressed", facing !== "user"); }
 loadAngles(); showFacing();
 ex.addEventListener("change", () => { store.set("ex", ex.value); loadAngles(); });
@@ -174,7 +176,10 @@ const modelReady = (async () => {
       } catch (e) { if (d === "CPU") throw e; }
     }
     setCheck("model", "ok", "ready (" + delegate + ")");
-  } catch (e) { setCheck("model", "bad", "failed: " + (e && e.message || e).toString().slice(0, 60)); }
+  } catch (e) {
+    setCheck("model", "bad", "failed: " + (e && e.message || e).toString().slice(0, 60));
+    $("goMsg").textContent = "Couldn't load the tracker. Check your internet connection, then reload the page."; $("goMsg").hidden = false;
+  }
 })();
 
 // ---------- voice
@@ -291,7 +296,7 @@ function loop(){
   $("state").textContent = PHASE_TEXT[S.phase];
   if (r) rep(r);
 }
-const PHASE_TEXT = document.documentElement.classList.contains("dev")
+const PHASE_TEXT = DEV
   ? { arming: "Straighten your arms", top: "Top", lowering: "Lowering", bottom: "Bottom", lifting: "Lifting" }
   : { arming: "Straighten your arms", top: "", lowering: "", bottom: "", lifting: "" };
 
@@ -315,7 +320,7 @@ function rep(r){
 }
 
 function once(key, text, delay){
-  if (S.said[key]) return; S.said[key] = true;
+  if (S.said[key]) return; S.said[key] = text;
   $("msg").textContent = text; setTimeout(() => say(text), delay || 0);
 }
 
@@ -351,7 +356,7 @@ function showResult(d, fps, auto){
   const avg = k => d.reps.length ? (d.reps.reduce((s, r) => s + r[k], 0) / d.reps.length).toFixed(1) : "–";
   $("result").hidden = false;
   $("resLine").textContent = `${d.label}: ${d.count} reps · lowering avg ${avg("lower")} s · lifting avg ${avg("lift")} s` +
-    (d.reps.filter(r => r.fast).length ? ` · ${d.reps.filter(r => r.fast).length} fast` : "") + (Object.keys(d.said).length ? " · cues: " + Object.keys(d.said).join(", ") : "");
+    (d.reps.filter(r => r.fast).length ? ` · ${d.reps.filter(r => r.fast).length} fast` : "") + (Object.keys(d.said).length ? " · cues: " + Object.values(d.said).join(", ") : "");
   $("resReps").innerHTML = d.reps.map((r, i) => `<span class="${r.fast ? "fast" : ""}">${i + 1}: ${r.lower.toFixed(1)}s down</span>`).join("");
   $("hand").value = "";
   writeReport();
@@ -376,10 +381,12 @@ function writeReport(){
 }
 $("hand").addEventListener("input", writeReport);
 $("copy").addEventListener("click", async () => {
-  try { await navigator.clipboard.writeText($("report").textContent); $("copyMsg").textContent = "Copied."; }
-  catch { $("copyMsg").textContent = "Couldn't copy: press and hold the report text to select it."; }
+  const text = DEV ? $("report").textContent : resultText(lastSet, new Date().toLocaleDateString("en-CA"));
+  try { await navigator.clipboard.writeText(text); $("copyMsg").textContent = "Copied. Paste it into Claude."; }
+  catch { $("copyMsg").textContent = "Couldn't copy. Try again."; }
 });
 $("go").addEventListener("click", startSet);
+if (DEV) $("copy").textContent = "Copy report";
 $("stop").addEventListener("click", () => { startId++; if (S) endSet(false); else stopCamera(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && S) endSet(false); });
 }

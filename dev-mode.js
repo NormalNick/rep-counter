@@ -8,8 +8,11 @@ function devModeOn(search, saved){
 }
 
 if (typeof document !== "undefined") {
-  const on = devModeOn(location.search, localStorage.getItem("rc_dev"));
-  localStorage.setItem("rc_dev", on ? "1" : "0");
+  let on = devModeOn(location.search, null);
+  try { // storage can be blocked (Safari with website data blocked); the URL still works then
+    on = devModeOn(location.search, localStorage.getItem("rc_dev"));
+    localStorage.setItem("rc_dev", on ? "1" : "0");
+  } catch {}
   document.documentElement.classList.toggle("dev", on);
 }
 globalThis.devModeOn = devModeOn;

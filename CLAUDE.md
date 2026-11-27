@@ -11,7 +11,7 @@ A phone web page that uses the camera to count reps and time holds live, with vo
 A claude.ai artifact can't use the camera: the artifact frame blocks camera access and no artifact capability provides it. So camera-based rep counting can't live inside an artifact. This app fills that gap as a separate page; results go back to Claude as a copied text report.
 
 ## Hard constraints
-- **Static page on GitHub Pages**, not an artifact. HTTPS is required for the camera. No build step: a single `index.html`.
+- **Static page on GitHub Pages**, not an artifact. HTTPS is required for the camera. No build step: plain files served as they are (`index.html`, `rep-logic.js`, `dev-mode.js`).
 - **Must work in iOS Safari.** speechSynthesis only works after a tap, so speak in the Start button's click handler. Use `playsinline muted` on the video. Hold a screen wake lock while counting.
 - **Privacy:** pose tracking runs on the phone; never upload or store video or frames. Save only numbers, in localStorage.
 

@@ -21,7 +21,7 @@ Angles are starting points, tunable per exercise.
 2. Tap Start (unlocks voice on iPhone), 5-second countdown.
 3. Big count on screen, voice says each rep, "Two to go" near target.
 4. Set ends on Done, or 10 s with no rep.
-5. Result: reps, lowering times, fast reps, cues given.
+5. Result: reps, lowering times, fast reps, cues given. **Copy result** copies a short text to paste into Claude.
 
 ## Developer mode
 - Open the page with `?dev=1` to turn it on; it's saved on the device. `?dev=0` or the **Turn off** link turns it off.
@@ -47,9 +47,9 @@ Angles are starting points, tunable per exercise.
 | `index.html` | The page: layout, camera, voice, set flow |
 | `rep-logic.js` | Pure logic (ES module): `angle`, `isUpright`, rep state machine `step`, range cue `rangeDropping` |
 | `dev-mode.js` | Developer-mode switch, a classic script in `<head>` so dev content never flashes |
-| `tests/*.test.mjs` | `node --test tests/` (14 tests) |
+| `tests/*.test.mjs` | Run with `node --test tests/` |
 | `tests/scenarios.mjs` | Elbow-angle paths from real phone reports, shared by tests and report |
-| `tests/build-report.mjs` | `node tests/build-report.mjs` writes `tests/report.html`, a visual report that opens from disk |
+| `tests/build-report.mjs` | `node tests/build-report.mjs` writes `tests/report.html`, a visual report that opens from disk (not committed; build it when you need it) |
 
 ## External dependencies
 The page downloads these at load time and never sends anything back. Each host sees the visitor's IP address and browser, as with any website.
@@ -79,6 +79,13 @@ The page downloads these at load time and never sends anything back. Each host s
 Newest first. Plans for larger changes live next to this file in `docs/`.
 
 ### Ready for end users ([plan](plan-end-user-ready.md))
+- **2026-11-27, code review fixes.**
+  - **Copy result** for everyone: date, exercise, reps, average tempo, spoken cues. Developer mode copies the full report.
+  - If the tracker fails to load, a line under Start says so.
+  - Saved angle tweaks apply only in developer mode; everyone else counts with the defaults (100°/150°).
+  - Developer mode still works by URL when storage is blocked.
+  - The result line shows the spoken cue words, not internal names.
+  - `tests/report.html` is no longer committed.
 - **2026-11-27, step 2: developer mode.**
   - `?dev=1` / `?dev=0` switch in `dev-mode.js`; developer content marked `.dev-only`.
   - New title "Rep Counter" and subtitle "Counts your reps out loud. Video stays on your phone."

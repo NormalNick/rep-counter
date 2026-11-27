@@ -57,3 +57,19 @@ export function step(S, a, now){
 
 /** Shallower than the first reps AND close to the bottom line, so a still-deep rep never triggers the cue. */
 export function rangeDropping(depth, baseDepth, bottomLine){ return depth > baseDepth + 15 && depth > bottomLine - 10; }
+
+export const DEFAULT_ANGLES = { down: 100, up: 150 };
+
+/** Angles to count with: saved ones only in developer mode (where the sliders are), else the defaults. */
+export function activeAngles(dev, saved){ return dev && saved ? saved : DEFAULT_ANGLES; }
+
+/** Short result a user pastes into Claude: date, exercise, reps, average tempo, cues spoken. */
+export function resultText(set, date){
+  const avg = k => (set.reps.reduce((s, r) => s + r[k], 0) / set.reps.length).toFixed(1);
+  return [
+    `Rep Counter, ${date}: ${set.label}`,
+    `Reps: ${set.count}` + (set.target ? ` (target ${set.target})` : ""),
+    ...(set.reps.length ? [`Lowering ${avg("lower")} s avg, lifting ${avg("lift")} s avg`] : []),
+    "Cues: " + (Object.values(set.said).join(", ") || "none"),
+  ].join("\n");
+}

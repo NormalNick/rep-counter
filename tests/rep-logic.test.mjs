@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rangeDropping, angle, isUpright } from "../rep-logic.js";
+import { rangeDropping, angle, isUpright, resultText, activeAngles, DEFAULT_ANGLES } from "../rep-logic.js";
 import { newState, run, TOP_155, GETTING_UP, GETTING_UP_FROM, MIXED_MISSES, ONE_REP, RANGE_CASES } from "./scenarios.mjs";
 
 test("a rep topping out at 155 is missed with a 155 top line", () => {
@@ -54,4 +54,28 @@ test("upright: hips well below shoulders is upright; level or above is not", () 
   assert.equal(isUpright({x:.5,y:.3}, {x:.5,y:.6}, 0.75), true);   // standing
   assert.equal(isUpright({x:.3,y:.5}, {x:.7,y:.52}, 0.75), false); // pushup plank
   assert.equal(isUpright({x:.4,y:.6}, {x:.6,y:.3}, 0.75), false);  // pike, hips high
+});
+
+test("result text: what a user pastes into Claude after a set", () => {
+  const set = { label: "Pushups", count: 2, target: 12, said: { sag: "Squeeze glutes" },
+    reps: [{ lower: 1.0, lift: 0.6 }, { lower: 1.4, lift: 0.8 }] };
+  assert.equal(resultText(set, "2026-11-27"), [
+    "Rep Counter, 2026-11-27: Pushups",
+    "Reps: 2 (target 12)",
+    "Lowering 1.2 s avg, lifting 0.7 s avg",
+    "Cues: Squeeze glutes",
+  ].join("\n"));
+});
+
+test("result text: no reps, no target, no cues", () => {
+  const set = { label: "Pike pushup", count: 0, target: 0, said: {}, reps: [] };
+  assert.equal(resultText(set, "2026-11-27"), "Rep Counter, 2026-11-27: Pike pushup\nReps: 0\nCues: none");
+});
+
+test("angles: saved angles apply only in developer mode", () => {
+  const saved = { down: 90, up: 165 };
+  assert.deepEqual(activeAngles(true, saved), saved);
+  assert.deepEqual(activeAngles(false, saved), DEFAULT_ANGLES);
+  assert.deepEqual(activeAngles(true, null), DEFAULT_ANGLES);
+  assert.deepEqual(DEFAULT_ANGLES, { down: 100, up: 150 });
 });
