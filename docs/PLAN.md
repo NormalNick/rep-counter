@@ -4,16 +4,23 @@ All plans live in this file: the current change first, then the [roadmap](#roadm
 
 **Now: make the page ready for end users, with a developer mode.** What's been built is in the change history in [SPEC.md](SPEC.md#change-history).
 
-Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/critique/`). It fixes all five priority issues. The rep-counting logic stays the same.
+Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/critique/`, local only and not in git). It fixes all five priority issues. The rep-counting logic stays the same.
 
 **Status:** steps 1–2 done and live, plus fixes from code review and phone tests (Nov 27, 2026). Next: step 3.
 
+## Resume in a new session
+1. Read `CLAUDE.md` (rules and how to work) and `docs/SPEC.md` (what's built, change history).
+2. Run `node --test tests/`: all tests should pass (18 at the end of step 2).
+3. Preview: `.claude/launch.json` (local only) serves the page at http://127.0.0.1:8777. Check at 375×812, in normal mode and with `?dev=1`.
+4. Work one step at a time: tests first, then code, then the browser check. After each step, mark it DONE here, add a line to the SPEC change history, and ask the user before committing and pushing.
+5. Only the user can do the real check: a set on their iPhone. Ask them to paste **Copy result**, or the full report from developer mode.
+
 ## Approach
 - Work in small steps. Each step gets its tests first, then the code, then a check.
-- Move the pure logic (rep state machine, range cue, result summary) into `rep-logic.js`. It's a plain ES module that `index.html` imports; there's still no build step. This lets the tests import the real code instead of copying it. The developer-mode switch lives in its own classic script, `dev-mode.js` (see step 2).
-- Tests: `tests/*.test.mjs`, run with `node --test tests/`. They cover the reports you've already sent (the 155° miss, getting up, the 74° range cue) plus the new summary text.
-- Browser checks: I check the page in the built-in browser at phone size (375×812) and on desktop after each UI step.
-- Nothing is pushed until you've seen it and said yes.
+- Pure logic (rep state machine, range cue, result text and summary) goes in `rep-logic.js`, a plain ES module that `index.html` imports, with no build step. The tests import the real code. The developer-mode switch lives in its own classic script, `dev-mode.js` (see step 2).
+- Tests: `tests/*.test.mjs`, run with `node --test tests/`. They cover the phone reports so far (the 155° miss, getting up, the 74° range cue). New counting tests use paths from real reports in `tests/scenarios.mjs`.
+- Browser checks: the page at phone size (375×812) and on desktop after each UI step.
+- Nothing is committed or pushed until the user has seen it and said yes.
 
 ## Steps
 
@@ -53,35 +60,39 @@ Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/cr
 
 ### 3. Loading and errors on the Start button (issue 2, P1)
 - **Already done:** the "Couldn't load the tracker" line under Start (code review), and "Turn off silent mode to hear the count." under Start (phone test: the silent switch mutes the voice).
-- **Voice log:** reset the voice numbers at the start of each set; they add up across sets today, which makes the report misleading.
+- **Voice log:** reset `voiceLog` at the start of each set in `startSet()`; the numbers add up across sets today, which makes the report misleading.
 - **Start button:**
   - Shows "Loading tracker…" (disabled) until the model is ready, then "Start set".
-  - If the model fails, it becomes "Try again" (reloads the page), with the line "Couldn't load the tracker. Check your internet connection and try again."
-- **Camera errors** close the camera screen and show a plain message under Start:
+  - If the model fails, it becomes "Try again" (reloads the page). Change the existing `goMsg` line to "Couldn't load the tracker. Check your internet connection and try again."
+  - Keep `say("Ready")` in the Start click handler: iOS only allows speech after a tap.
+- **Camera errors** close the camera screen and show a plain message under Start (in `goMsg`; today the camera screen stays open showing "No camera"):
   - **Blocked:** "Camera is blocked. In Safari, tap aA in the address bar, then Website Settings → Camera → Allow. Then tap Start set again."
   - **No camera found:** "No camera found on this device."
   - **Anything else:** "Couldn't start the camera. Close other apps that use it, then try again."
 - Check in the browser: the button changes from loading to ready. Blocking the camera in the preview shows the blocked message.
 
 ### 4. Camera screen readable from 8 ft (issue 3, P1)
-- **Countdown:** the 5-4-3-2-1 goes in the big number, with "get in position" under it.
-- **Top label:** coaching words only ("Starting camera…", "Straighten your arms", "Can't see your arm"). It's larger (2rem) and hidden when empty. It clears once you're tracked again.
+- **Countdown:** the 5-4-3-2-1 goes in the big number, with "get in position" under it (today it shows in the small `msg` line).
+- **Top label:** coaching words only ("Starting camera…", "Straighten your arms", "Can't see your arm"). It's larger (2rem). It clears once you're tracked again. (Hidden when empty: done in step 2.)
 - **Count size:** done early after a phone test: about twice as big, sized to the screen.
 - **VoiceOver:** only the cue line is read aloud, not the whole screen.
-- **Done:** stays bottom right when the developer readout is hidden.
+- **Done button:** stays bottom right when the developer readout is hidden. (Done in step 2.)
 - Check: the camera screen in the browser preview at phone size. The real check is your next set on the phone.
 
 ### 5. Result screen (issue 4, P1)
 - **Placement:** the result card moves above setup, and the page scrolls to the top after a set.
 - **Headline:** the count, large: "**12** pushups" (or "1 pike pushup").
-- **Summary:** one or two plain sentences, built by a tested `summary()` function:
+- **Data needed first:**
+  - Store skipped reps as `{why, at}` objects, not strings, so misses after the last rep can be dropped. The report and the tests in `tests/rep-logic.test.mjs` format them back as "why at 3.5s".
+  - `endSet()` takes a reason (`auto`, `done` or `hidden`) instead of the `auto` boolean, so the summary can say the app was switched.
+- **Summary:** one or two plain sentences, built by a tested `summary()` in `rep-logic.js`, next to `resultText()` (used by Copy result). Keep the two consistent; Copy result can include the summary sentence:
   - "2 not counted: not low enough." Misses after your last counted rep are ignored, because that's you getting up.
   - With the reminder on: "Nice steady lowering." or "3 reps were quick on the way down."
   - "Cues: Squeeze glutes." (the words spoken, never internal labels)
   - "The set stopped when you left the app." when you switched apps.
   - No reps: "No reps counted. Check that your arm shows from shoulder to wrist."
   - Otherwise: "Nice work."
-- **First rep's lowering time:** a phone report showed 4.4 s on rep 1 against about 0.9 s on the others, probably the time held in plank before starting. Prove it with a test first, then fix it, since it inflates the average in Copy result.
+- **First rep's lowering time:** a phone report showed 4.4 s on rep 1 against about 0.9 s on the others, probably the time held in plank before starting. Prove it with a test first (a path that holds near the top, drifting a few degrees, before lowering), then fix it in `step()` in `rep-logic.js`, where `tPeak` is set. It inflates the average in Copy result.
 - **Per-rep lowering times:** shown only when the slow-lowering reminder is on, or in developer mode.
 - **Next set:** a **Start next set** button under the rest reminder.
 - **Done during the countdown:** goes back to setup quietly, with no empty result.
@@ -90,19 +101,19 @@ Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/cr
 
 ### 6. Setup labels and tap targets (issue 5, P2)
 - **Slow-lowering reminder:** "Lowering target (sec)" becomes a segmented control: **Off / 2 s / 3 s**. Old saved values other than 0, 2 or 3 fall back to Off.
-- **Camera:** "Front" / "Back". The tip explains that the front camera lets you see the count.
+- **Camera:** "Front" / "Back" (today "Front (see the count)"). The tip explains that the front camera lets you see the count.
 - **Layout:** Exercise and Target reps sit side by side.
-- **Tap targets:** at least 44 px for the menu, the fields, "Fine-tune the angles" and the sliders.
+- **Tap targets:** at least 44 px for the menu, the fields, and, in developer mode, "Fine-tune the angles" and the sliders.
 - **Browser defaults:** the text-selection colour uses the teal accent (links already do).
 - Check in the browser: nothing wraps or overflows at 375 px, and tap targets are measured at ≥ 44 px.
 
 ### 7. Final checks, then your OK
 1. `node --test tests/` passes.
 2. The Impeccable detector is clean on `index.html`.
-3. Browser at 375 px and desktop, with and without `?dev=1`: screenshots for you.
+3. Browser at 375 px and desktop, with and without `?dev=1`: screenshots for the user.
 4. Docs: README notes developer mode (`?dev=1`); CLAUDE.md lists `rep-logic.js` and the tests. (Done early.)
-5. **I show you the changes and wait for your yes before committing and pushing.**
-6. After the push: you do one pushup set on the iPhone, in normal mode and in `?dev=1`.
+5. **Show the user the changes and wait for their yes before committing and pushing.**
+6. After the push: the user does one pushup set on the iPhone, in normal mode and with `?dev=1`.
 
 ## Not in this change
 - Mute button, fixing a wrong count, hold timers (next phase).
