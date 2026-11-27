@@ -6,11 +6,11 @@ All plans live in this file: the current change first, then the [roadmap](#roadm
 
 Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/critique/`, local only and not in git). It fixes all five priority issues. The rep-counting logic stays the same.
 
-**Status:** steps 1–2 done and live, plus fixes from code review and phone tests (Nov 27, 2026). Steps 3 and 3b done and pushed. Next: step 4.
+**Status:** steps 1–2 done and live, plus fixes from code review and phone tests (Nov 27, 2026). Steps 3, 3b and 3c done and pushed. Next: step 4.
 
 ## Resume in a new session
 1. Read `CLAUDE.md` (rules and how to work) and `docs/SPEC.md` (what's built, change history).
-2. Run `node --test tests/`: all tests should pass (23 at the end of step 3b).
+2. Run `node --test tests/`: all tests should pass (24 at the end of step 3c).
 3. Preview: `.claude/launch.json` (local only) serves the page at http://127.0.0.1:8777. Check at 375×812, in normal mode and with `?dev=1`.
 4. Work one step at a time: tests first, then code, then the browser check. After each step, mark it DONE here, add a line to the SPEC change history, and ask the user before committing and pushing.
 5. Only the user can do the real check: a set on their iPhone. Ask them to paste **Copy result**, or the full report from developer mode.
@@ -84,6 +84,15 @@ Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/cr
   - a scenario from this report: a path that only shows angles above 145° (arm lost below) counts 0 reps and skips none, documenting the symptom.
 - Check: tests pass; the preview loads with no errors at 375 px in both modes. The real check is your next set, left side to the camera.
 - **Done:** `nearSide()` and `trackingText()` in `rep-logic.js` (4 tests, plus the far-arm scenario in the visual report). Counting waits for the first 10 tracked frames to pick the arm. Not checked in the preview: a real set (no person on camera); the next phone report is the check.
+- **Phone check passed:** pushups, left side to the camera: left side picked, `Tracking: lost 0× (0.0 s), lowest elbow 56°`, 6 of 6 counted.
+
+### 3c. Fix: "Squeeze glutes" while getting up (phone report, Nov 27) — DONE
+- **Report:** "Squeeze glutes" fired in 3 of 4 pushup reports. In the last one the user was getting up, not sagging.
+- **Cause:** the cue fires when the shoulder–hip–ankle angle is under 160° for 9 frames (about 0.15 s at 60 fps). Any bend counts: hips piking up or knees dropping to get up bend it just as much as a sag.
+- **Fix:** a pure `sagging(shoulder, hip, ankle, aspect)` in `rep-logic.js`: true only when the hip is **below** the shoulder–ankle line (toward the floor in the image) and the hip angle is under 160°. The bend has to last about 0.5 s (30 frames) instead of 9.
+- Tests first: straight plank → false; hips dropped → true; hips piked up (getting up) → false; the same for both facing directions.
+- Check: tests pass; the preview loads with no errors at 375 px in both modes. The real check: a set that ends with getting up, and the report shows no "sag" cue.
+- **Done:** `sagging()` in `rep-logic.js` (1 test, both facing directions); the cue needs 30 frames in a row. Preview loads with no errors in both modes. Not checked: a real set.
 
 ### 4. Camera screen readable from 8 ft (issue 3, P1)
 - **Countdown:** the 5-4-3-2-1 goes in the big number, with "get in position" under it (today it shows in the small `msg` line).

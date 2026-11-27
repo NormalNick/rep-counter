@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rangeDropping, angle, isUpright, resultText, activeAngles, DEFAULT_ANGLES, cameraErrorText, nearSide, trackingText } from "../rep-logic.js";
+import { rangeDropping, angle, isUpright, resultText, activeAngles, DEFAULT_ANGLES, cameraErrorText, nearSide, trackingText, sagging } from "../rep-logic.js";
 import { newState, run, TOP_155, GETTING_UP, GETTING_UP_FROM, MIXED_MISSES, ONE_REP, RANGE_CASES, ARM_LOST_BELOW_145 } from "./scenarios.mjs";
 
 test("a rep topping out at 155 is missed with a 155 top line", () => {
@@ -108,4 +108,18 @@ test("nearSide ignores frames where a shoulder isn't seen", () => {
 test("tracking line shows losses, time lost and lowest elbow angle", () => {
   assert.equal(trackingText(8, 12345, 141.6), "lost 8× (12.3 s), lowest elbow 142°");
   assert.equal(trackingText(0, 0, null), "lost 0× (0.0 s), lowest elbow –");
+});
+
+/** Side-view pushup landmarks (portrait 480x640) with the hip at height hipY; mirrored flips left and right. */
+function plank(hipY, mirrored = false){
+  const p = (x, y) => ({ x: mirrored ? 1 - x : x, y });
+  return [p(0.3, 0.5), p(0.55, hipY), p(0.8, 0.6), 480 / 640];
+}
+
+test("sagging: only hips dropped toward the floor count, facing either way", () => {
+  for (const mirrored of [false, true]) {
+    assert.equal(sagging(...plank(0.55, mirrored)), false, "straight plank");
+    assert.equal(sagging(...plank(0.65, mirrored)), true, "hips dropped");
+    assert.equal(sagging(...plank(0.40, mirrored)), false, "hips piked up, getting up");
+  }
 });

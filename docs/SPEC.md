@@ -71,6 +71,7 @@ The page downloads these at load time and never sends anything back. Each host s
 Newest first. Plans: [PLAN.md](PLAN.md).
 
 ### Ready for end users ([plan](PLAN.md))
+- **2026-11-27, phone test feedback:** "Squeeze glutes" only when the hips drop below the shoulder–ankle line for about 0.5 s; getting up (hips going up) no longer triggers it.
 - **2026-11-27, phone test feedback:** the app picks the arm nearest the camera (by shoulder depth over the first 10 tracked frames), not the one rated most visible: it had followed the far arm, which hides at the bottom, and counted 0 of 6. The developer report adds a Tracking line: losses, time lost, lowest elbow angle.
 - **2026-11-27, step 3:** Start shows "Loading tracker…" (disabled) until the tracker is ready; if it fails, it becomes "Try again" (reloads). Camera errors close the camera screen and explain the fix under Start (blocked, no camera, in use). The voice log in the report resets each set.
 - **2026-11-27:** all plans moved into `PLAN.md`, including the phase roadmap that was in this file.

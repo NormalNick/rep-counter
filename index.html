@@ -128,7 +128,7 @@ a{color:var(--accent)}
 </div>
 
 <script type="module">
-import { step, rangeDropping, angle, isUpright, resultText, activeAngles, cameraErrorText, nearSide, trackingText } from "./rep-logic.js";
+import { step, rangeDropping, angle, isUpright, resultText, activeAngles, cameraErrorText, nearSide, trackingText, sagging } from "./rep-logic.js";
 {
 const VER = "1.2.2";
 const WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/wasm`;
@@ -297,9 +297,8 @@ function loop(){
   $("readout").textContent = `${SIDE_NAME[side]} elbow ${Math.round(a)}° · bottom <${S.down}° · top >${S.up}°`;
   // body line for pushups: shoulder–hip–ankle
   if (S.ex === "push" && vis(lm[J.an]) > .5 && vis(lm[J.hip]) > .5) {
-    const body = angle(lm[J.sh], lm[J.hip], lm[J.an], aspect);
-    if (body != null && body < 160 && S.phase !== "arming") S.sag++; else S.sag = 0;
-    if (S.sag > 8) once("sag", "Squeeze glutes");
+    if (sagging(lm[J.sh], lm[J.hip], lm[J.an], aspect) && S.phase !== "arming") S.sag++; else S.sag = 0;
+    if (S.sag > 29) once("sag", "Squeeze glutes"); // about 0.5 s at 60 fps
   }
   if (vis(lm[J.hip]) > .5 && isUpright(lm[J.sh], lm[J.hip], aspect)) S.wasUpright = true;
   const r = step(S, a, now);
