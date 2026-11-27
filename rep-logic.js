@@ -73,3 +73,11 @@ export function resultText(set, date){
     "Cues: " + (Object.values(set.said).join(", ") || "none"),
   ].join("\n");
 }
+
+/** Plain message for a getUserMedia error name. */
+export function cameraErrorText(name){
+  if (name === "NotAllowedError" || name === "SecurityError")
+    return "Camera is blocked. In Safari, tap aA in the address bar, then Website Settings → Camera → Allow. Then tap Start set again.";
+  if (name === "NotFoundError") return "No camera found on this device.";
+  return "Couldn't start the camera. Close other apps that use it, then try again.";
+}

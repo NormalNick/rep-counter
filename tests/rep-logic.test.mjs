@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rangeDropping, angle, isUpright, resultText, activeAngles, DEFAULT_ANGLES } from "../rep-logic.js";
+import { rangeDropping, angle, isUpright, resultText, activeAngles, DEFAULT_ANGLES, cameraErrorText } from "../rep-logic.js";
 import { newState, run, TOP_155, GETTING_UP, GETTING_UP_FROM, MIXED_MISSES, ONE_REP, RANGE_CASES } from "./scenarios.mjs";
 
 test("a rep topping out at 155 is missed with a 155 top line", () => {
@@ -78,4 +78,11 @@ test("angles: saved angles apply only in developer mode", () => {
   assert.deepEqual(activeAngles(false, saved), DEFAULT_ANGLES);
   assert.deepEqual(activeAngles(true, null), DEFAULT_ANGLES);
   assert.deepEqual(DEFAULT_ANGLES, { down: 100, up: 150 });
+});
+
+test("camera errors map to plain messages", () => {
+  assert.match(cameraErrorText("NotAllowedError"), /^Camera is blocked\./);
+  assert.match(cameraErrorText("SecurityError"), /^Camera is blocked\./);
+  assert.equal(cameraErrorText("NotFoundError"), "No camera found on this device.");
+  assert.equal(cameraErrorText("NotReadableError"), "Couldn't start the camera. Close other apps that use it, then try again.");
 });

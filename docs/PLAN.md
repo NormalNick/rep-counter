@@ -6,11 +6,11 @@ All plans live in this file: the current change first, then the [roadmap](#roadm
 
 Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/critique/`, local only and not in git). It fixes all five priority issues. The rep-counting logic stays the same.
 
-**Status:** steps 1–2 done and live, plus fixes from code review and phone tests (Nov 27, 2026). Next: step 3.
+**Status:** steps 1–2 done and live, plus fixes from code review and phone tests (Nov 27, 2026). Step 3 done and pushed. Next: step 4.
 
 ## Resume in a new session
 1. Read `CLAUDE.md` (rules and how to work) and `docs/SPEC.md` (what's built, change history).
-2. Run `node --test tests/`: all tests should pass (18 at the end of step 2).
+2. Run `node --test tests/`: all tests should pass (19 at the end of step 3).
 3. Preview: `.claude/launch.json` (local only) serves the page at http://127.0.0.1:8777. Check at 375×812, in normal mode and with `?dev=1`.
 4. Work one step at a time: tests first, then code, then the browser check. After each step, mark it DONE here, add a line to the SPEC change history, and ask the user before committing and pushing.
 5. Only the user can do the real check: a set on their iPhone. Ask them to paste **Copy result**, or the full report from developer mode.
@@ -58,7 +58,7 @@ Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/cr
   - Pulled forward from step 4: Done stays bottom right, and the empty top label is hidden.
   - After code review: normal users get **Copy result** (a short text to paste into Claude); saved angle tweaks apply only in developer mode.
 
-### 3. Loading and errors on the Start button (issue 2, P1)
+### 3. Loading and errors on the Start button (issue 2, P1) — DONE
 - **Already done:** the "Couldn't load the tracker" line under Start (code review), and "Turn off silent mode to hear the count." under Start (phone test: the silent switch mutes the voice).
 - **Voice log:** reset `voiceLog` at the start of each set in `startSet()`; the numbers add up across sets today, which makes the report misleading.
 - **Start button:**
@@ -70,6 +70,7 @@ Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/cr
   - **No camera found:** "No camera found on this device."
   - **Anything else:** "Couldn't start the camera. Close other apps that use it, then try again."
 - Check in the browser: the button changes from loading to ready. Blocking the camera in the preview shows the blocked message.
+- **Done:** `cameraErrorText()` in `rep-logic.js` picks the message from the error name (1 test). Browser check at 375 px passed in both modes: loading → ready, blocked and no-camera messages, camera screen closes, no console errors. Not checked: the "Try again" path (needs the tracker download to fail).
 
 ### 4. Camera screen readable from 8 ft (issue 3, P1)
 - **Countdown:** the 5-4-3-2-1 goes in the big number, with "get in position" under it (today it shows in the small `msg` line).

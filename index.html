@@ -96,7 +96,7 @@ a{color:var(--accent)}
       </div>
     </details>
     <p class="rules"><b>Stay safe:</b> rest until your breathing settles before each set. Stop if you feel dizzy, see stars, or anything hurts.</p>
-    <button class="btn primary" id="go">Start set</button>
+    <button class="btn primary" id="go" disabled>Loading tracker…</button>
     <p class="tip">Turn off silent mode to hear the count.</p>
     <p class="tip" id="goMsg" role="status" hidden></p>
   </section>
@@ -128,7 +128,7 @@ a{color:var(--accent)}
 </div>
 
 <script type="module">
-import { step, rangeDropping, angle, isUpright, resultText, activeAngles } from "./rep-logic.js";
+import { step, rangeDropping, angle, isUpright, resultText, activeAngles, cameraErrorText } from "./rep-logic.js";
 {
 const VER = "1.2.2";
 const WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/wasm`;
@@ -167,7 +167,7 @@ $("camBack").addEventListener("click", () => { facing = "environment"; store.set
 
 // ---------- pose model (loads in the background as soon as the page opens)
 let landmarker = null, delegate = "";
-const modelReady = (async () => {
+(async () => {
   setCheck("model", "wait", "loading…");
   try {
     const { FilesetResolver, PoseLandmarker } = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/vision_bundle.mjs`);
@@ -180,9 +180,11 @@ const modelReady = (async () => {
       } catch (e) { if (d === "CPU") throw e; }
     }
     setCheck("model", "ok", "ready (" + delegate + ")");
+    $("go").textContent = "Start set"; $("go").disabled = false;
   } catch (e) {
     setCheck("model", "bad", "failed: " + (e && e.message || e).toString().slice(0, 60));
-    $("goMsg").textContent = "Couldn't load the tracker. Check your internet connection, then reload the page."; $("goMsg").hidden = false;
+    $("goMsg").textContent = "Couldn't load the tracker. Check your internet connection and try again."; $("goMsg").hidden = false;
+    $("go").textContent = "Try again"; $("go").disabled = false;
   }
 })();
 
@@ -231,6 +233,8 @@ async function startSet(){
   const id = ++startId;
   const cancelled = () => { if (id === startId) return false; stopCamera(); return true; };
   saveSettings();
+  Object.assign(voiceLog, { asked: 0, started: 0, ended: 0, errors: {} });
+  $("goMsg").hidden = true;
   say("Ready"); // the tap unlocks speech on iPhone
   setCheck("voice", "ok", "spoke \"Ready\": did you hear it?");
   $("stage").className = "on" + (facing === "user" ? " mirror" : "");
@@ -244,14 +248,11 @@ async function startSet(){
     setCheck("camera", "ok", `${s.width || video.videoWidth}×${s.height || video.videoHeight}`);
   } catch (e) {
     setCheck("camera", "bad", (e && e.name) || "blocked");
-    $("state").textContent = "No camera"; $("msg").textContent = "Allow camera access in Safari, then try again.";
+    stopCamera(); $("goMsg").textContent = cameraErrorText(e && e.name); $("goMsg").hidden = false;
     return;
   }
   try { wake = await navigator.wakeLock?.request("screen"); } catch {}
   if (cancelled()) return;
-  if (!landmarker) { $("state").textContent = "Loading model"; await modelReady; }
-  if (cancelled()) return;
-  if (!landmarker) { $("msg").textContent = "The pose model didn't load. Check your connection."; return; }
   const set = S = newSet();
   // 5-second countdown so you can get into position
   for (let i = 5; i > 0; i--) { if (S !== set) return; $("state").textContent = "Get in position"; $("msg").textContent = String(i); say(String(i)); await new Promise(r => setTimeout(r, 1000)); }
@@ -389,7 +390,7 @@ $("copy").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(text); $("copyMsg").textContent = "Copied. Paste it into Claude."; }
   catch { $("copyMsg").textContent = "Couldn't copy. Try again."; }
 });
-$("go").addEventListener("click", startSet);
+$("go").addEventListener("click", () => landmarker ? startSet() : location.reload());
 if (DEV) $("copy").textContent = "Copy report";
 $("stop").addEventListener("click", () => { startId++; if (S) endSet(false); else stopCamera(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && S) endSet(false); });

@@ -71,6 +71,7 @@ The page downloads these at load time and never sends anything back. Each host s
 Newest first. Plans: [PLAN.md](PLAN.md).
 
 ### Ready for end users ([plan](PLAN.md))
+- **2026-11-27, step 3:** Start shows "Loading tracker…" (disabled) until the tracker is ready; if it fails, it becomes "Try again" (reloads). Camera errors close the camera screen and explain the fix under Start (blocked, no camera, in use). The voice log in the report resets each set.
 - **2026-11-27:** all plans moved into `PLAN.md`, including the phase roadmap that was in this file.
 - **2026-11-27:** links to switch modes: **Developer mode** at the bottom of the page, **Back to normal mode** at the top in developer mode; README links straight to `?dev=1`.
 - **2026-11-27, phone test feedback:** a line under Start says to turn off silent mode (the iPhone silent switch mutes the spoken count, and a web page can't detect it).
