@@ -26,7 +26,7 @@ Angles are starting points, tunable per exercise.
 ## Cues
 - Lowering faster than target: "Slow down".
 - Lifting 40% slower than early reps: "About two left".
-- Range dropping 15°: "Range is dropping".
+- Range 15° shallower than early reps and within 10° of the bottom line: "Range is dropping".
 - Pushup hips sagging: "Squeeze glutes".
 - Each cue once per set. Never "one more" or "push".
 

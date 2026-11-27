@@ -339,9 +339,11 @@ function rep(r){
   if (S.reps.length >= 4) {
     const baseLift = first.reduce((s, x) => s + x.lift, 0) / first.length, baseDepth = Math.min(...first.map(x => x.depth));
     if (r.lift > baseLift * 1.4) once("slow", "About two left", 1200);
-    if (r.depth > baseDepth + 15) once("range", "Range is dropping", 1200);
+    if (rangeDropping(r.depth, baseDepth, S.down)) once("range", "Range is dropping", 1200);
   }
 }
+// shallower than the first reps AND close to the bottom line, so a still-deep rep never triggers it
+function rangeDropping(depth, baseDepth, bottomLine){ return depth > baseDepth + 15 && depth > bottomLine - 10; }
 
 function once(key, text, delay){
   if (S.said[key]) return; S.said[key] = true;
