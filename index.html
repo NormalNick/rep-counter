@@ -63,14 +63,16 @@ pre{white-space:pre-wrap;font-size:.85rem;background:var(--bg);border:1px solid 
 .reps span{font-family:var(--display);font-size:1.05rem;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 9px}
 .reps span.fast{border-color:var(--warn);color:var(--warn)}
 [hidden]{display:none!important}
-html:not(.dev) .dev-only{display:none!important}
+html:not(.dev) .dev-only,html.dev .not-dev{display:none!important}
+a{color:var(--accent)}
+.devbar a,.not-dev a{display:inline-block;min-height:44px;line-height:44px}
 .state:empty{display:none}
 .devbar{font-size:.9rem;color:var(--warn)}.devbar a{color:var(--accent)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <p class="devbar dev-only">Developer mode · <a href="?dev=0">Turn off</a></p>
+  <p class="devbar dev-only">Developer mode · <a href="?dev=0">Back to normal mode</a></p>
   <header><h1>Rep Counter</h1><p class="sub">Counts your reps out loud. Video stays on your phone.</p></header>
 
   <section class="card dev-only" aria-labelledby="h-checks">
@@ -112,6 +114,7 @@ html:not(.dev) .dev-only{display:none!important}
     <button class="btn" id="copy">Copy result</button>
     <p class="tip" id="copyMsg" aria-live="polite">Paste it into Claude to log your set.</p>
   </section>
+  <p class="tip not-dev"><a href="?dev=1">Developer mode</a></p>
 </div>
 
 <div id="stage" class="mirror" aria-live="polite">

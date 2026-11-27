@@ -14,7 +14,7 @@ Live: https://normalnick.github.io/rep-counter/
 5. Tap **Copy result** and paste it into Claude to log the set.
 
 ## Developer mode
-Open the page with `?dev=1` to see tracking details, tune the angles, and copy a test report; `?dev=0` turns it off.
+Open https://normalnick.github.io/rep-counter/?dev=1 to see tracking details, tune the angles, and copy a test report. The page remembers it; tap **Back to normal mode** at the top to turn it off.
 
 ## Files
 - `index.html`: the page (no build step)

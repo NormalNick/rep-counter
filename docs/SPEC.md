@@ -24,7 +24,7 @@ Angles are starting points, tunable per exercise.
 5. Result: reps, lowering times, fast reps, cues given. **Copy result** copies a short text to paste into Claude.
 
 ## Developer mode
-- Open the page with `?dev=1` to turn it on; it's saved on the device. `?dev=0` or the **Turn off** link turns it off.
+- Open the page with `?dev=1` to turn it on; it's saved on the device. A **Developer mode** link at the bottom of the page turns it on; **Back to normal mode** at the top, or `?dev=0`, turns it off.
 - Only in developer mode: Phone check card, fps and elbow-angle readout, angle sliders, phase names, your own count, test report and Copy report.
 - Anything marked `.dev-only` is hidden unless `<html>` has the `dev` class.
 
@@ -79,6 +79,7 @@ The page downloads these at load time and never sends anything back. Each host s
 Newest first. Plans for larger changes live next to this file in `docs/`.
 
 ### Ready for end users ([plan](plan-end-user-ready.md))
+- **2026-11-27:** links to switch modes: **Developer mode** at the bottom of the page, **Back to normal mode** at the top in developer mode; README links straight to `?dev=1`.
 - **2026-11-27, phone test feedback:** a line under Start says to turn off silent mode (the iPhone silent switch mutes the spoken count, and a web page can't detect it).
 - **2026-11-27, phone test feedback:** the count on the camera screen is about twice as big (62% of the screen width, at most 45% of its height).
 - **2026-11-27, code review fixes.**
