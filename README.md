@@ -11,12 +11,18 @@ Live: https://normalnick.github.io/rep-counter/
 2. Pick the exercise and your target reps, then tap **Start set**.
 3. Prop the phone on the floor about 8 ft away, side view, and get into position during the 5-second countdown.
 4. Tap **Done** when finished (or it ends on its own after 10 s with no rep).
-5. Enter your own count and tap **Copy report** to share it for tuning.
+
+## Developer mode
+Open the page with `?dev=1` to see tracking details, tune the angles, and copy a test report; `?dev=0` turns it off.
 
 ## Files
-- `index.html`: the whole app (no build step)
-- `SPEC.md`: what it does and the build phases
+- `index.html`: the page (no build step)
+- `rep-logic.js`: rep counting logic, shared by the page and the tests
+- `dev-mode.js`: developer mode switch
+- `tests/`: run `node --test tests/`; `node tests/build-report.mjs` writes a visual report
+- `docs/SPEC.md`: what it does, build phases and change history
+- `docs/`: plans for larger changes
 - `CLAUDE.md`: context for Claude Code
 
 ## Dependencies
-The page downloads MediaPipe from jsDelivr, the pose model from Google Cloud Storage and fonts from Google Fonts, and sends nothing back ([details](SPEC.md#external-dependencies)).
+The page downloads MediaPipe from jsDelivr, the pose model from Google Cloud Storage and fonts from Google Fonts, and sends nothing back ([details](docs/SPEC.md#external-dependencies)).

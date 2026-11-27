@@ -23,6 +23,11 @@ Angles are starting points, tunable per exercise.
 4. Set ends on Done, or 10 s with no rep.
 5. Result: reps, lowering times, fast reps, cues given.
 
+## Developer mode
+- Open the page with `?dev=1` to turn it on; it's saved on the device. `?dev=0` or the **Turn off** link turns it off.
+- Only in developer mode: Phone check card, fps and elbow-angle readout, angle sliders, phase names, your own count, test report and Copy report.
+- Anything marked `.dev-only` is hidden unless `<html>` has the `dev` class.
+
 ## Cues
 - Lowering faster than target: "Slow down".
 - Lifting 40% slower than early reps: "About two left".
@@ -36,6 +41,16 @@ Angles are starting points, tunable per exercise.
 - Screen wake lock while counting; camera off on Done or when the tab is hidden.
 - No video stored or sent. Settings in localStorage.
 
+## Code and tests
+| File | What it holds |
+| --- | --- |
+| `index.html` | The page: layout, camera, voice, set flow |
+| `rep-logic.js` | Pure logic (ES module): `angle`, `isUpright`, rep state machine `step`, range cue `rangeDropping` |
+| `dev-mode.js` | Developer-mode switch, a classic script in `<head>` so dev content never flashes |
+| `tests/*.test.mjs` | `node --test tests/` (14 tests) |
+| `tests/scenarios.mjs` | Elbow-angle paths from real phone reports, shared by tests and report |
+| `tests/build-report.mjs` | `node tests/build-report.mjs` writes `tests/report.html`, a visual report that opens from disk |
+
 ## External dependencies
 The page downloads these at load time and never sends anything back. Each host sees the visitor's IP address and browser, as with any website.
 
@@ -48,8 +63,9 @@ The page downloads these at load time and never sends anything back. Each host s
 | Voices (speechSynthesis) | Built into the phone | none | Spoken cues | n/a |
 
 ## Build plan
-0. **Now:** publish to GitHub Pages, test one pushup set on an iPhone, tune from the report.
-1. Pushups, pike pushups, hold timers.
+0. Publish to GitHub Pages, test pushups on an iPhone, tune from the report. Done.
+1. Pushups, pike pushups (done), hold timers.
+   - **Now:** make the page ready for end users: [plan-end-user-ready.md](plan-end-user-ready.md).
 2. Single-leg squats with left/right switching.
 3. Tempo and quality warnings everywhere.
 4. Rows, RDLs, pull-ups.
@@ -58,3 +74,25 @@ The page downloads these at load time and never sends anything back. Each host s
 - Counts within 1 rep of a hand count on 19 of 20 sets.
 - Holds within 1 s of a stopwatch.
 - A set needs at most 2 taps from start to result.
+
+## Change history
+Newest first. Plans for larger changes live next to this file in `docs/`.
+
+### Ready for end users ([plan](plan-end-user-ready.md))
+- **2026-11-27, step 2: developer mode.**
+  - `?dev=1` / `?dev=0` switch in `dev-mode.js`; developer content marked `.dev-only`.
+  - New title "Rep Counter" and subtitle "Counts your reps out loud. Video stays on your phone."
+  - Phase names show in developer mode only.
+  - Done stays bottom right.
+  - 4 tests.
+- **2026-11-27, step 1: logic moved to `rep-logic.js`, no behaviour change.**
+  - 10 tests built from the phone reports.
+  - Self-contained visual test report (`tests/build-report.mjs`).
+- **2026-11-27: design review.** Score 23/40; five issues, all taken into the plan.
+
+### Earlier
+- **2026-11-27:** external dependencies documented.
+- **2026-11-26:** range cue only near the bottom line (deep reps no longer trigger it).
+- **2026-11-26:** default top line 150° (a 155° rep was missed); reps while getting up are ignored; rep times in the report.
+- **2026-11-26:** the report logs uncounted reps with reasons, top angles and voice events.
+- **2026-11-25:** Phase 0 page published on GitHub Pages.

@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Rep Counter · Phase 0</title>
+<title>Rep Counter</title>
+<script src="dev-mode.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -23,6 +24,7 @@ h1,h2{font-family:var(--display);margin:0;line-height:1.05}
 h1{font-size:2.2rem}
 h2{font-size:1.3rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
 p{margin:0}.sub{color:var(--muted)}
+.card-inner{display:flex;flex-direction:column;gap:12px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px}
 .checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .checks li{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center}
@@ -53,6 +55,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .big small{display:block;font-size:1.6rem;font-weight:500;color:var(--muted)}
 .msg{font-family:var(--display);font-size:1.6rem;text-align:center;min-height:2rem;text-shadow:0 2px 10px #000}
 .bot{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;pointer-events:auto}
+.bot .stop{margin-left:auto}
 .read{font-size:.9rem;background:rgba(0,0,0,.55);padding:6px 10px;border-radius:8px;font-variant-numeric:tabular-nums;pointer-events:none}
 .stop{background:var(--bad);color:#1b0b08;border:0;min-height:56px;padding:0 28px;font-size:1.2rem}
 pre{white-space:pre-wrap;font-size:.85rem;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:0;max-height:260px;overflow:auto}
@@ -60,13 +63,17 @@ pre{white-space:pre-wrap;font-size:.85rem;background:var(--bg);border:1px solid 
 .reps span{font-family:var(--display);font-size:1.05rem;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 9px}
 .reps span.fast{border-color:var(--warn);color:var(--warn)}
 [hidden]{display:none!important}
+html:not(.dev) .dev-only{display:none!important}
+.state:empty{display:none}
+.devbar{font-size:.9rem;color:var(--warn)}.devbar a{color:var(--accent)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><h1>Rep Counter</h1><p class="sub">Phase 0 test · pushups and pike pushups · runs on your phone, no video leaves it</p></header>
+  <p class="devbar dev-only">Developer mode · <a href="?dev=0">Turn off</a></p>
+  <header><h1>Rep Counter</h1><p class="sub">Counts your reps out loud. Video stays on your phone.</p></header>
 
-  <section class="card" aria-labelledby="h-checks">
+  <section class="card dev-only" aria-labelledby="h-checks">
     <h2 id="h-checks">Phone check</h2>
     <ul class="checks" id="checks"></ul>
   </section>
@@ -80,7 +87,7 @@ pre{white-space:pre-wrap;font-size:.85rem;background:var(--bg);border:1px solid 
     </div>
     <div><label id="camlbl">Camera</label><div class="seg" role="group" aria-labelledby="camlbl"><button id="camFront" aria-pressed="true">Front (see the count)</button><button id="camBack" aria-pressed="false">Back</button></div></div>
     <p class="tip">Prop the phone on the floor about 8 ft away, side view, the arm nearest the camera in full view from shoulder to wrist. Front camera lets you see the number; voice counts either way.</p>
-    <details><summary class="tip">Fine-tune the angles</summary>
+    <details class="dev-only"><summary class="tip">Fine-tune the angles</summary>
       <div class="row2" style="margin-top:10px">
         <label for="down">Bottom: elbow below <b id="downV"></b>°<input id="down" type="range" min="60" max="130" step="5"></label>
         <label for="up">Top: elbow above <b id="upV"></b>°<input id="up" type="range" min="130" max="175" step="5"></label>
@@ -95,11 +102,13 @@ pre{white-space:pre-wrap;font-size:.85rem;background:var(--bg);border:1px solid 
     <p id="resLine"></p>
     <div class="reps" id="resReps"></div>
     <p class="rules"><b>Stay safe:</b> rest until your breathing settles before the next set. Stop if you feel dizzy, see stars, or anything hurts.</p>
+    <div class="dev-only card-inner">
     <label for="hand">Your own count (to check accuracy)<input id="hand" type="number" inputmode="numeric" placeholder="e.g. 12"></label>
     <h2>Test report</h2>
     <pre id="report"></pre>
     <button class="btn" id="copy">Copy report</button>
     <p class="tip" id="copyMsg" aria-live="polite">Share it to help tune the counter.</p>
+    </div>
   </section>
 </div>
 
@@ -107,13 +116,14 @@ pre{white-space:pre-wrap;font-size:.85rem;background:var(--bg);border:1px solid 
   <video id="video" playsinline muted autoplay></video>
   <canvas id="overlay"></canvas>
   <div class="hud">
-    <div class="top"><span class="state" id="state">Getting ready</span><span class="state" id="fpsTag">– fps</span></div>
+    <div class="top"><span class="state" id="state">Getting ready</span><span class="state dev-only" id="fpsTag">– fps</span></div>
     <div><div class="big" id="count">0<small id="targetTag"></small></div><p class="msg" id="msg"></p></div>
-    <div class="bot"><span class="read" id="readout">elbow –°</span><button class="btn stop" id="stop">Done</button></div>
+    <div class="bot"><span class="read dev-only" id="readout">elbow –°</span><button class="btn stop" id="stop">Done</button></div>
   </div>
 </div>
 
 <script type="module">
+import { step, rangeDropping, angle, isUpright } from "./rep-logic.js";
 {
 const VER = "1.2.2";
 const WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/wasm`;
@@ -188,11 +198,6 @@ function voiceSummary(){
 const P = { L:{sh:11, el:13, wr:15, hip:23, an:27}, R:{sh:12, el:14, wr:16, hip:24, an:28} };
 const SIDE_NAME = { L:"left", R:"right" };
 let aspect = 4/3;
-function ang(a, b, c){ // angle at b, in degrees, with x scaled by the frame's aspect ratio
-  const v1x = (a.x - b.x) * aspect, v1y = a.y - b.y, v2x = (c.x - b.x) * aspect, v2y = c.y - b.y;
-  const d = Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y); if (!d) return null;
-  return Math.acos(Math.max(-1, Math.min(1, (v1x*v2x + v1y*v2y) / d))) * 180 / Math.PI;
-}
 const vis = p => p ? (p.visibility ?? 1) : 0;
 
 // ---------- set state
@@ -270,59 +275,25 @@ function loop(){
   draw(lm, J);
   if (score(side) < .5) { tracking(false, now); return; }
   tracking(true, now);
-  const raw = ang(lm[J.sh], lm[J.el], lm[J.wr]);
+  const raw = angle(lm[J.sh], lm[J.el], lm[J.wr], aspect);
   if (raw == null) return;
   S.smooth = S.smooth == null ? raw : S.smooth * .55 + raw * .45;
   const a = S.smooth;
   $("readout").textContent = `${SIDE_NAME[side]} elbow ${Math.round(a)}° · bottom <${S.down}° · top >${S.up}°`;
   // body line for pushups: shoulder–hip–ankle
   if (S.ex === "push" && vis(lm[J.an]) > .5 && vis(lm[J.hip]) > .5) {
-    const body = ang(lm[J.sh], lm[J.hip], lm[J.an]);
+    const body = angle(lm[J.sh], lm[J.hip], lm[J.an], aspect);
     if (body != null && body < 160 && S.phase !== "arming") S.sag++; else S.sag = 0;
     if (S.sag > 8) once("sag", "Squeeze glutes");
   }
-  // hips well below shoulders = kneeling or standing up, not a pushup
-  const dx = (lm[J.hip].x - lm[J.sh].x) * aspect, dy = lm[J.hip].y - lm[J.sh].y;
-  if (vis(lm[J.hip]) > .5 && dy > Math.abs(dx)) S.wasUpright = true;
-  step(a, now);
+  if (vis(lm[J.hip]) > .5 && isUpright(lm[J.sh], lm[J.hip], aspect)) S.wasUpright = true;
+  const r = step(S, a, now);
+  $("state").textContent = PHASE_TEXT[S.phase];
+  if (r) rep(r);
 }
-
-function toTop(a, now){ S.phase = "top"; S.peak = a; S.tPeak = now; }
-// lowering = last moment near the top -> first moment at the deepest point; lifting = last moment near the bottom -> top
-function trackMin(a, now){ if (a < S.minAng) { S.minAng = a; S.tMin = now; } if (a <= S.minAng + 3) S.tMinLast = now; }
-function skip(why, now){ S.skipped.push(`${why} at ${((now - S.started) / 1000).toFixed(1)}s`); }
-
-function step(a, now){
-  const st = $("state");
-  switch (S.phase) {
-    case "arming": st.textContent = "Straighten your arms"; if (a > S.up) toTop(a, now); break;
-    case "top":
-      st.textContent = "Top";
-      if (a >= S.peak - 3) { S.peak = Math.max(S.peak, a); S.tPeak = now; }
-      if (a < S.up - 10) { S.phase = "lowering"; S.tLower = now; S.minAng = 999; S.wasUpright = false; trackMin(a, now); }
-      break;
-    case "lowering":
-      st.textContent = "Lowering"; trackMin(a, now);
-      if (a < S.down) S.phase = "bottom";
-      else if (a > S.up) { skip(`not deep enough (${Math.round(S.minAng)}°)`, now); toTop(a, now); }
-      break;
-    case "bottom":
-      st.textContent = "Bottom"; trackMin(a, now);
-      if (a > S.down + 10) { S.phase = "lifting"; S.liftPeak = a; }
-      break;
-    case "lifting":
-      st.textContent = "Lifting"; S.liftPeak = Math.max(S.liftPeak, a);
-      if (a < S.down) { skip(`arms not straight (${Math.round(S.liftPeak)}°)`, now); S.phase = "bottom"; }
-      else if (a > S.up) {
-        const total = (now - S.tLower) / 1000;
-        if (total < .6) skip(`too quick (${total.toFixed(2)}s)`, now);
-        else if (S.wasUpright) skip("body upright", now);
-        else rep({ lower: (S.tMin - S.tPeak) / 1000, lift: (now - S.tMinLast) / 1000, depth: S.minAng, top: S.peak, at: (now - S.started) / 1000 });
-        toTop(a, now);
-      }
-      break;
-  }
-}
+const PHASE_TEXT = document.documentElement.classList.contains("dev")
+  ? { arming: "Straighten your arms", top: "Top", lowering: "Lowering", bottom: "Bottom", lifting: "Lifting" }
+  : { arming: "Straighten your arms", top: "", lowering: "", bottom: "", lifting: "" };
 
 function rep(r){
   S.count++; S.lastRepAt = performance.now();
@@ -342,8 +313,6 @@ function rep(r){
     if (rangeDropping(r.depth, baseDepth, S.down)) once("range", "Range is dropping", 1200);
   }
 }
-// shallower than the first reps AND close to the bottom line, so a still-deep rep never triggers it
-function rangeDropping(depth, baseDepth, bottomLine){ return depth > baseDepth + 15 && depth > bottomLine - 10; }
 
 function once(key, text, delay){
   if (S.said[key]) return; S.said[key] = true;
@@ -392,7 +361,7 @@ function writeReport(){
   const d = lastSet; if (!d) return;
   const c = k => (checkState[k] ? checkState[k].note : "not tested");
   $("report").textContent = [
-    "Rep Counter Phase 0 report",
+    "Rep Counter report",
     "Device: " + navigator.userAgent.replace(/^Mozilla\/5\.0 /, "").slice(0, 120),
     "Camera: " + c("camera") + " (" + (facing === "user" ? "front" : "back") + ")",
     "Model: " + c("model"),

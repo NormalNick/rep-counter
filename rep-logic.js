@@ -1,0 +1,59 @@
+// Pure rep-counting logic, shared by index.html and the tests. No DOM, no camera.
+
+/** Angle at b in degrees for landmarks a-b-c, with x scaled by the frame's aspect ratio; null if degenerate. */
+export function angle(a, b, c, aspect){
+  const v1x = (a.x - b.x) * aspect, v1y = a.y - b.y, v2x = (c.x - b.x) * aspect, v2y = c.y - b.y;
+  const d = Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y); if (!d) return null;
+  return Math.acos(Math.max(-1, Math.min(1, (v1x*v2x + v1y*v2y) / d))) * 180 / Math.PI;
+}
+
+/** Hips well below shoulders: kneeling or standing up, not a pushup or pike. */
+export function isUpright(shoulder, hip, aspect){
+  const dx = (hip.x - shoulder.x) * aspect, dy = hip.y - shoulder.y;
+  return dy > Math.abs(dx);
+}
+
+function toTop(S, a, now){ S.phase = "top"; S.peak = a; S.tPeak = now; }
+// lowering = last moment near the top -> first moment at the deepest point; lifting = last moment near the bottom -> top
+function trackMin(S, a, now){ if (a < S.minAng) { S.minAng = a; S.tMin = now; } if (a <= S.minAng + 3) S.tMinLast = now; }
+function skip(S, why, now){ S.skipped.push(`${why} at ${((now - S.started) / 1000).toFixed(1)}s`); }
+
+/**
+ * Advance the rep state machine by one smoothed elbow angle `a` at time `now` (ms).
+ * Phases: arming -> top -> lowering -> bottom -> lifting -> top. Mutates S; returns the rep when one counts, else null.
+ */
+export function step(S, a, now){
+  switch (S.phase) {
+    case "arming": if (a > S.up) toTop(S, a, now); break;
+    case "top":
+      if (a >= S.peak - 3) { S.peak = Math.max(S.peak, a); S.tPeak = now; }
+      if (a < S.up - 10) { S.phase = "lowering"; S.tLower = now; S.minAng = 999; S.wasUpright = false; trackMin(S, a, now); }
+      break;
+    case "lowering":
+      trackMin(S, a, now);
+      if (a < S.down) S.phase = "bottom";
+      else if (a > S.up) { skip(S, `not deep enough (${Math.round(S.minAng)}°)`, now); toTop(S, a, now); }
+      break;
+    case "bottom":
+      trackMin(S, a, now);
+      if (a > S.down + 10) { S.phase = "lifting"; S.liftPeak = a; }
+      break;
+    case "lifting":
+      S.liftPeak = Math.max(S.liftPeak, a);
+      if (a < S.down) { skip(S, `arms not straight (${Math.round(S.liftPeak)}°)`, now); S.phase = "bottom"; }
+      else if (a > S.up) {
+        const total = (now - S.tLower) / 1000;
+        let r = null;
+        if (total < .6) skip(S, `too quick (${total.toFixed(2)}s)`, now);
+        else if (S.wasUpright) skip(S, "body upright", now);
+        else r = { lower: (S.tMin - S.tPeak) / 1000, lift: (now - S.tMinLast) / 1000, depth: S.minAng, top: S.peak, at: (now - S.started) / 1000 };
+        toTop(S, a, now);
+        return r;
+      }
+      break;
+  }
+  return null;
+}
+
+/** Shallower than the first reps AND close to the bottom line, so a still-deep rep never triggers the cue. */
+export function rangeDropping(depth, baseDepth, bottomLine){ return depth > baseDepth + 15 && depth > bottomLine - 10; }

@@ -1,7 +1,11 @@
 # Rep Counter: notes for Claude Code
 
 ## What this is
-A phone web page that uses the camera to count reps and time holds live, with voice cues, for home bodyweight training. Anyone can open it. Plan: `SPEC.md`. Current state: Phase 0 test page (`index.html`), not yet tested on a phone.
+A phone web page that uses the camera to count reps and time holds live, with voice cues, for home bodyweight training. Anyone can open it. Spec and change history: `docs/SPEC.md`. Current work: `docs/plan-end-user-ready.md`.
+
+## Files
+- `index.html`: the page. `rep-logic.js`: pure rep logic (ES module). `dev-mode.js`: `?dev=1` switch, classic script in `<head>`.
+- Tests: `node --test tests/`. Visual report: `node tests/build-report.mjs` (re-run after logic changes).
 
 ## The problem it solves
 A claude.ai artifact can't use the camera: the artifact frame blocks camera access and no artifact capability provides it. So camera-based rep counting can't live inside an artifact. This app fills that gap as a separate page; results go back to Claude as a copied text report.
