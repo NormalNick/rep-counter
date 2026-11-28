@@ -113,6 +113,7 @@ Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/cr
 - **Done button:** stays bottom right when the developer readout is hidden. (Done in step 2.)
 - Check: the camera screen in the browser preview at phone size. The real check is your next set on the phone.
 - **Done:** checked at 375 px in both modes with a fake camera (a canvas stream): countdown in the big number with "Get in position" under it; the target ("of 12") appears at Go, so the countdown never reads "5 of 12"; top label 2rem with letter spacing .02em so "Straighten your arms" fits on one line (321 px of 344); `aria-live` only on the cue line. In developer mode the fps label moved to the bottom row next to the elbow readout, so the top label keeps its line. UI only, so no new unit tests (25 pass).
+- **Phone check:** 6 of 6, no cues, tracking lost 0×. The top label was "a bit small" from 8 ft, so it's now 2.4rem in normal capitalization (all caps at that size wraps): "Straighten your arms" is 331 px of 344 at 375 px wide, on one line in both modes.
 
 ### 5. Result screen (issue 4, P1)
 - **Placement:** the result card moves above setup, and the page scrolls to the top after a set.
