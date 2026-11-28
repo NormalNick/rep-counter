@@ -6,11 +6,11 @@ All plans live in this file: the current change first, then the [roadmap](#roadm
 
 Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/critique/`, local only and not in git). It fixes all five priority issues. The rep-counting logic stays the same.
 
-**Status:** steps 1–2 done and live, plus fixes from code review and phone tests (Nov 27, 2026). Steps 3, 3b and 3c done and pushed. Next: step 4.
+**Status:** steps 1–2 done and live, plus fixes from code review and phone tests (Nov 27, 2026). Steps 3, 3b, 3c and 3d done and pushed. Next: step 4.
 
 ## Resume in a new session
 1. Read `CLAUDE.md` (rules and how to work) and `docs/SPEC.md` (what's built, change history).
-2. Run `node --test tests/`: all tests should pass (24 at the end of step 3c).
+2. Run `node --test tests/`: all tests should pass (25 at the end of step 3d).
 3. Preview: `.claude/launch.json` (local only) serves the page at http://127.0.0.1:8777. Check at 375×812, in normal mode and with `?dev=1`.
 4. Work one step at a time: tests first, then code, then the browser check. After each step, mark it DONE here, add a line to the SPEC change history, and ask the user before committing and pushing.
 5. Only the user can do the real check: a set on their iPhone. Ask them to paste **Copy result**, or the full report from developer mode.
@@ -94,6 +94,16 @@ Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/cr
 - Check: tests pass; the preview loads with no errors at 375 px in both modes. The real check: a set that ends with getting up, and the report shows no "sag" cue.
 - **Done:** `sagging()` in `rep-logic.js` (1 test, both facing directions); the cue needs 30 frames in a row. Preview loads with no errors in both modes. Not checked: a real set.
 
+### 3d. Fix: "Squeeze glutes" while kneeling to get up (phone report, Nov 28) — DONE
+- **Wording (user's choice):** the cue says "Hips dropping" instead of "Squeeze glutes": an observation, not an order. The developer report uses the same words.
+- **Report:** after the 3c fix, "Squeeze glutes" still played at the end of a set. The user got up knees down first. The report shows the getting up: "body upright" twice and the elbow down to 31° after the last rep.
+- **Cause:** with the knees down, the hips sink below the shoulder–ankle line, which `sagging()` reads as a sag. Shoulder, hip and ankle alone can't tell kneeling from sagging.
+- **Fix:** `sagging()` also takes the knee and needs straight legs: knee angle (hip–knee–ankle) above 150°. In a real sag the legs stay straight; kneeling bends the knee to about 90°. The knee must be seen (visibility > 0.5) for the check to run.
+- **Report (developer mode):** cues show when they played, e.g. `Cues: sag at 22.4s`, so the next report proves the timing.
+- Tests first: hips dropped with straight legs → true; hips dropped with the knee bent to 90° (kneeling) → false; the 3c cases still pass with straight legs.
+- Check: tests pass; the preview loads with no errors at 375 px in both modes. The real check: a set ending knees down, with no "sag" cue.
+- **Done:** `sagging()` takes the knee (1 new test; the old 3-point rule was shown to flag the kneeling pose as a sag, in both facing directions). The page checks knee visibility too. Developer report: `Cues: sag at 22.4s`. Preview loads with no errors in both modes. Not checked: a real set.
+
 ### 4. Camera screen readable from 8 ft (issue 3, P1)
 - **Countdown:** the 5-4-3-2-1 goes in the big number, with "get in position" under it (today it shows in the small `msg` line).
 - **Top label:** coaching words only ("Starting camera…", "Straighten your arms", "Can't see your arm"). It's larger (2rem). It clears once you're tracked again. (Hidden when empty: done in step 2.)
@@ -111,7 +121,7 @@ Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/cr
 - **Summary:** one or two plain sentences, built by a tested `summary()` in `rep-logic.js`, next to `resultText()` (used by Copy result). Keep the two consistent; Copy result can include the summary sentence:
   - "2 not counted: not low enough." Misses after your last counted rep are ignored, because that's you getting up.
   - With the reminder on: "Nice steady lowering." or "3 reps were quick on the way down."
-  - "Cues: Squeeze glutes." (the words spoken, never internal labels)
+  - "Hips dropped during rep 4." (the words of the cue, never internal labels; record the rep number when the cue plays)
   - "The set stopped when you left the app." when you switched apps.
   - No reps: "No reps counted. Check that your arm shows from shoulder to wrist."
   - Otherwise: "Nice work."

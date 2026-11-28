@@ -98,10 +98,10 @@ export function trackingText(lost, lostMs, lowest){
   return `lost ${lost}× (${(lostMs / 1000).toFixed(1)} s), lowest elbow ${lowest == null ? "–" : Math.round(lowest) + "°"}`;
 }
 
-/** Hips sagging: bent under 160° at the hip AND the hip below the shoulder-ankle line (image y grows down), so piking up to get up doesn't count. */
-export function sagging(shoulder, hip, ankle, aspect){
-  const bend = angle(shoulder, hip, ankle, aspect);
-  if (bend == null || bend >= 160 || ankle.x === shoulder.x) return false;
+/** Hips sagging: bent under 160° at the hip, hip below the shoulder-ankle line (image y grows down) and legs straight (knee over 150°), so piking up or kneeling to get up doesn't count. */
+export function sagging(shoulder, hip, knee, ankle, aspect){
+  const bend = angle(shoulder, hip, ankle, aspect), legs = angle(hip, knee, ankle, aspect);
+  if (bend == null || bend >= 160 || legs == null || legs <= 150 || ankle.x === shoulder.x) return false;
   const lineY = shoulder.y + (hip.x - shoulder.x) / (ankle.x - shoulder.x) * (ankle.y - shoulder.y);
   return hip.y > lineY;
 }

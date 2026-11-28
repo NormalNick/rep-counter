@@ -57,13 +57,13 @@ test("upright: hips well below shoulders is upright; level or above is not", () 
 });
 
 test("result text: what a user pastes into Claude after a set", () => {
-  const set = { label: "Pushups", count: 2, target: 12, said: { sag: "Squeeze glutes" },
+  const set = { label: "Pushups", count: 2, target: 12, said: { sag: "Hips dropping" },
     reps: [{ lower: 1.0, lift: 0.6 }, { lower: 1.4, lift: 0.8 }] };
   assert.equal(resultText(set, "2026-11-27"), [
     "Rep Counter, 2026-11-27: Pushups",
     "Reps: 2 (target 12)",
     "Lowering 1.2 s avg, lifting 0.7 s avg",
-    "Cues: Squeeze glutes",
+    "Cues: Hips dropping",
   ].join("\n"));
 });
 
@@ -110,10 +110,10 @@ test("tracking line shows losses, time lost and lowest elbow angle", () => {
   assert.equal(trackingText(0, 0, null), "lost 0× (0.0 s), lowest elbow –");
 });
 
-/** Side-view pushup landmarks (portrait 480x640) with the hip at height hipY; mirrored flips left and right. */
+/** Side-view pushup landmarks (portrait 480x640): shoulder, hip at height hipY, knee halfway to the ankle (straight legs), ankle; mirrored flips left and right. */
 function plank(hipY, mirrored = false){
   const p = (x, y) => ({ x: mirrored ? 1 - x : x, y });
-  return [p(0.3, 0.5), p(0.55, hipY), p(0.8, 0.6), 480 / 640];
+  return [p(0.3, 0.5), p(0.55, hipY), p(0.675, (hipY + 0.6) / 2), p(0.8, 0.6), 480 / 640];
 }
 
 test("sagging: only hips dropped toward the floor count, facing either way", () => {
@@ -121,5 +121,13 @@ test("sagging: only hips dropped toward the floor count, facing either way", () 
     assert.equal(sagging(...plank(0.55, mirrored)), false, "straight plank");
     assert.equal(sagging(...plank(0.65, mirrored)), true, "hips dropped");
     assert.equal(sagging(...plank(0.40, mirrored)), false, "hips piked up, getting up");
+  }
+});
+
+test("sagging: kneeling to get up is not a sag, facing either way", () => {
+  for (const mirrored of [false, true]) {
+    const p = (x, y) => ({ x: mirrored ? 1 - x : x, y });
+    // hips below the shoulder-ankle line, knee on the floor bent to 90 degrees
+    assert.equal(sagging(p(0.3, 0.5), p(0.6, 0.7), p(0.6, 0.75), p(0.8, 0.75), 480 / 640), false);
   }
 });

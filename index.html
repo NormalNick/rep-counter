@@ -206,7 +206,7 @@ function voiceSummary(){
 }
 
 // ---------- geometry
-const P = { L:{sh:11, el:13, wr:15, hip:23, an:27}, R:{sh:12, el:14, wr:16, hip:24, an:28} };
+const P = { L:{sh:11, el:13, wr:15, hip:23, kn:25, an:27}, R:{sh:12, el:14, wr:16, hip:24, kn:26, an:28} };
 const SIDE_NAME = { L:"left", R:"right" };
 let aspect = 4/3;
 const vis = p => p ? (p.visibility ?? 1) : 0;
@@ -219,7 +219,7 @@ function newSet(){
   return { ex: ex.value, label: ex.options[ex.selectedIndex].text, target: +target.value || 0, tempoT: +tempo.value || 0,
     down: +down.value, up: +up.value, phase: "arming", count: 0, reps: [], smooth: null,
     tLower: 0, minAng: 999, tMin: 0, tMinLast: 0, peak: 0, tPeak: 0, liftPeak: 0, wasUpright: false, skipped: [], lastRepAt: 0, lostSince: 0, lostSaid: false, started: 0,
-    said: {}, frames: 0, fpsT: 0, fps: 0, fpsLog: [], sag: 0, side: "", sideFrames: [], lost: 0, lostMs: 0, lowest: null };
+    said: {}, frames: 0, fpsT: 0, fps: 0, fpsLog: [], sag: 0, saidAt: {}, side: "", sideFrames: [], lost: 0, lostMs: 0, lowest: null };
 }
 
 let startId = 0; // bumped by Done, so a set still starting knows it was cancelled
@@ -296,9 +296,9 @@ function loop(){
   if (S.lowest == null || a < S.lowest) S.lowest = a;
   $("readout").textContent = `${SIDE_NAME[side]} elbow ${Math.round(a)}° · bottom <${S.down}° · top >${S.up}°`;
   // body line for pushups: shoulder–hip–ankle
-  if (S.ex === "push" && vis(lm[J.an]) > .5 && vis(lm[J.hip]) > .5) {
-    if (sagging(lm[J.sh], lm[J.hip], lm[J.an], aspect) && S.phase !== "arming") S.sag++; else S.sag = 0;
-    if (S.sag > 29) once("sag", "Squeeze glutes"); // about 0.5 s at 60 fps
+  if (S.ex === "push" && vis(lm[J.an]) > .5 && vis(lm[J.hip]) > .5 && vis(lm[J.kn]) > .5) {
+    if (sagging(lm[J.sh], lm[J.hip], lm[J.kn], lm[J.an], aspect) && S.phase !== "arming") S.sag++; else S.sag = 0;
+    if (S.sag > 29) once("sag", "Hips dropping"); // about 0.5 s at 60 fps
   }
   if (vis(lm[J.hip]) > .5 && isUpright(lm[J.sh], lm[J.hip], aspect)) S.wasUpright = true;
   const r = step(S, a, now);
@@ -329,7 +329,7 @@ function rep(r){
 }
 
 function once(key, text, delay){
-  if (S.said[key]) return; S.said[key] = text;
+  if (S.said[key]) return; S.said[key] = text; S.saidAt[key] = (performance.now() - S.started) / 1000;
   $("msg").textContent = text; setTimeout(() => say(text), delay || 0);
 }
 
@@ -386,7 +386,7 @@ function writeReport(){
     "Counted: " + d.count + (d.target ? " of " + d.target : "") + " · my count: " + ($("hand").value || "?"),
     "Reps (at s: down s / up s / deepest ° / top °): " + d.reps.map(r => `${r.at.toFixed(1)}: ${r.lower.toFixed(1)}/${r.lift.toFixed(1)}/${Math.round(r.depth)}/${Math.round(r.top)}`).join(", "),
     "Not counted: " + (d.skipped.join("; ") || "none"),
-    "Cues: " + (Object.keys(d.said).join(", ") || "none") + (lastAuto ? " · ended on its own" : " · ended with Done"),
+    "Cues: " + (Object.keys(d.said).map(k => `${d.said[k]} at ${d.saidAt[k].toFixed(1)}s`).join(", ") || "none") + (lastAuto ? " · ended on its own" : " · ended with Done"),
   ].join("\n");
 }
 $("hand").addEventListener("input", writeReport);

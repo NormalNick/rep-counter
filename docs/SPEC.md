@@ -32,7 +32,7 @@ Angles are starting points, tunable per exercise in developer mode. Phases and a
 - Lowering faster than target: "Slow down".
 - Lifting 40% slower than early reps: "About two left".
 - Range 15° shallower than early reps and within 10° of the bottom line: "Range is dropping".
-- Pushup hips sagging: "Squeeze glutes".
+- Pushup hips sagging: "Hips dropping" (says what it saw, not an order).
 - Each cue once per set. Never "one more" or "push".
 
 ## Technical
@@ -71,6 +71,8 @@ The page downloads these at load time and never sends anything back. Each host s
 Newest first. Plans: [PLAN.md](PLAN.md).
 
 ### Ready for end users ([plan](PLAN.md))
+- **2026-11-28:** the hip cue says "Hips dropping" (was "Squeeze glutes"): what the app saw, not an order. The developer report lists cues in the spoken words, e.g. `Hips dropping at 22.4s`.
+- **2026-11-28, phone test feedback:** "Squeeze glutes" also needs straight legs (knee over 150°), so kneeling to get up no longer triggers it. The developer report shows when each cue played.
 - **2026-11-27, phone test feedback:** "Squeeze glutes" only when the hips drop below the shoulder–ankle line for about 0.5 s; getting up (hips going up) no longer triggers it.
 - **2026-11-27, phone test feedback:** the app picks the arm nearest the camera (by shoulder depth over the first 10 tracked frames), not the one rated most visible: it had followed the far arm, which hides at the bottom, and counted 0 of 6. The developer report adds a Tracking line: losses, time lost, lowest elbow angle.
 - **2026-11-27, step 3:** Start shows "Loading tracker…" (disabled) until the tracker is ready; if it fails, it becomes "Try again" (reloads). Camera errors close the camera screen and explain the fix under Start (blocked, no camera, in use). The voice log in the report resets each set.
