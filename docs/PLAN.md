@@ -6,7 +6,7 @@ All plans live in this file: the current change first, then the [roadmap](#roadm
 
 Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/critique/`, local only and not in git). It fixes all five priority issues. The rep-counting logic stays the same.
 
-**Status:** steps 1–2 done and live, plus fixes from code review and phone tests (Nov 27, 2026). Steps 3, 3b, 3c, 3d, 4, 5 and 6 done and pushed. Next: step 7.
+**Status:** steps 1–2 done and live, plus fixes from code review and phone tests (Nov 27, 2026). Steps 3, 3b, 3c, 3d, 4, 5 and 6 done and pushed. Step 7: checks done (Nov 28, 2026); waiting for the user's OK to commit and push.
 
 ## Resume in a new session
 1. Read `CLAUDE.md` (rules and how to work) and `docs/SPEC.md` (what's built, change history).
@@ -156,6 +156,7 @@ Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/cr
 4. Docs: README notes developer mode (`?dev=1`); CLAUDE.md lists `rep-logic.js` and the tests. (Done early.)
 5. **Show the user the changes and wait for their yes before committing and pushing.**
 6. After the push: the user does one pushup set on the iPhone, in normal mode and with `?dev=1`.
+- **Checks done (Nov 28):** 37 tests pass; `impeccable detect index.html` finds nothing (also with `--no-config`); at 375 px and 1280 px, in both modes, no console errors and no sideways overflow. Screenshots in `screenshots/step7/` (local only). Left: the user's OK (5) and the iPhone set (6).
 
 ## Not in this change
 - Mute button, fixing a wrong count, hold timers (next phase).

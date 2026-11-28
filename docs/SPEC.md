@@ -71,6 +71,7 @@ The page downloads these at load time and never sends anything back. Each host s
 Newest first. Plans: [PLAN.md](PLAN.md).
 
 ### Ready for end users ([plan](PLAN.md))
+- **2026-11-28, step 7:** final checks: 37 tests pass, the Impeccable detector finds nothing in `index.html`, and the page shows no console errors or sideways overflow at 375 px and on desktop, in both modes.
 - **2026-11-28, step 6:** setup: the slow-lowering reminder is **Off / 2 s / 3 s** (old saved values fall back to Off); camera buttons say Front / Back; Exercise and Target reps sit side by side; every control is at least 44 px tall; selected text uses the teal accent.
 - **2026-11-28, step 5:** result screen: the count as a large headline ("12 pushups") with a plain summary (misses during the set, quick lowering, hips dropping, leaving the app; misses after the last rep are ignored), above setup, with **Start next set**. Per-rep lowering times only with the reminder on or in developer mode. Done during the countdown goes back to setup quietly. The first rep's lowering time no longer includes a plank hold.
 - **2026-11-28, phone test feedback:** the camera screen's top label is 20% larger (2.4rem) in normal capitalization instead of all caps, so it still fits on one line.
