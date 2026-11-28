@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rangeDropping, angle, isUpright, resultText, activeAngles, DEFAULT_ANGLES, cameraErrorText, nearSide, trackingText, sagging, skipText, summary, repWord } from "../rep-logic.js";
+import { rangeDropping, angle, isUpright, resultText, activeAngles, DEFAULT_ANGLES, cameraErrorText, nearSide, trackingText, sagging, skipText, summary, repWord, tempoChoice } from "../rep-logic.js";
 import { newState, run, TOP_155, GETTING_UP, GETTING_UP_FROM, MIXED_MISSES, ONE_REP, RANGE_CASES, ARM_LOST_BELOW_145, HOLD_THEN_REP } from "./scenarios.mjs";
 
 test("a rep topping out at 155 is missed with a 155 top line", () => {
@@ -201,4 +201,11 @@ test("headline word: singular for one rep, plural otherwise", () => {
   assert.equal(repWord(1, "Pushups"), "pushup");
   assert.equal(repWord(1, "Pike pushup"), "pike pushup");
   assert.equal(repWord(0, "Pike pushup"), "pike pushups");
+});
+
+test("lowering reminder: saved 0, 2 or 3 keep their value; anything else falls back to Off", () => {
+  assert.equal(tempoChoice(2), 2);
+  assert.equal(tempoChoice(3), 3);
+  assert.equal(tempoChoice(0), 0);
+  for (const old of [2.5, 4, 1, 6, null, "x"]) assert.equal(tempoChoice(old), 0, String(old));
 });

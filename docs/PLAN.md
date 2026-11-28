@@ -6,11 +6,11 @@ All plans live in this file: the current change first, then the [roadmap](#roadm
 
 Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/critique/`, local only and not in git). It fixes all five priority issues. The rep-counting logic stays the same.
 
-**Status:** steps 1–2 done and live, plus fixes from code review and phone tests (Nov 27, 2026). Steps 3, 3b, 3c, 3d, 4 and 5 done and pushed. Next: step 6.
+**Status:** steps 1–2 done and live, plus fixes from code review and phone tests (Nov 27, 2026). Steps 3, 3b, 3c, 3d, 4, 5 and 6 done and pushed. Next: step 7.
 
 ## Resume in a new session
 1. Read `CLAUDE.md` (rules and how to work) and `docs/SPEC.md` (what's built, change history).
-2. Run `node --test tests/`: all tests should pass (36 at the end of step 5).
+2. Run `node --test tests/`: all tests should pass (37 at the end of step 6).
 3. Preview: `.claude/launch.json` (local only) serves the page at http://127.0.0.1:8777. Check at 375×812, in normal mode and with `?dev=1`.
 4. Work one step at a time: tests first, then code, then the browser check. After each step, mark it DONE here, add a line to the SPEC change history, and ask the user before committing and pushing.
 5. Only the user can do the real check: a set on their iPhone. Ask them to paste **Copy result**, or the full report from developer mode.
@@ -140,13 +140,14 @@ Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/cr
   - Result card above setup with the headline, summary and **Start next set**; the developer stats line (`resLine`) is developer-only. Copy result is unchanged (no summary line yet).
   - Browser check at 375 px in both modes with a fake camera: Done during the countdown goes back quietly; a 0-rep set shows "0 pushups" and the no-reps sentence at the top of the page; the report says "ended with Done"; Start next set opens the camera. A set with real reps wasn't possible in the preview.
 
-### 6. Setup labels and tap targets (issue 5, P2)
+### 6. Setup labels and tap targets (issue 5, P2) — DONE
 - **Slow-lowering reminder:** "Lowering target (sec)" becomes a segmented control: **Off / 2 s / 3 s**. Old saved values other than 0, 2 or 3 fall back to Off.
 - **Camera:** "Front" / "Back" (today "Front (see the count)"). The tip explains that the front camera lets you see the count.
 - **Layout:** Exercise and Target reps sit side by side.
 - **Tap targets:** at least 44 px for the menu, the fields, and, in developer mode, "Fine-tune the angles" and the sliders.
 - **Browser defaults:** the text-selection colour uses the teal accent (links already do).
 - Check in the browser: nothing wraps or overflows at 375 px, and tap targets are measured at ≥ 44 px.
+- **Done:** `tempoChoice()` in `rep-logic.js` (1 test: a saved 2.5 shows Off). The reminder is labelled "Slow-lowering reminder". Measured at 375 px in developer mode with the angles open: every menu, field, button, "Fine-tune the angles" and the sliders are ≥ 44 px tall (the menu was 43 px, so menus and fields now have a 44 px minimum); no sideways overflow; no segment button wraps. The selection colour wasn't measured (the browser can't read it back).
 
 ### 7. Final checks, then your OK
 1. `node --test tests/` passes.

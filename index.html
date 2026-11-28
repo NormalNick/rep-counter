@@ -32,8 +32,10 @@ p{margin:0}.sub{color:var(--muted)}
 .dot.ok{background:var(--good)}.dot.wait{background:var(--warn)}.dot.bad{background:var(--bad)}
 .checks small{color:var(--muted);font-size:.85rem;text-align:right}
 label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;color:var(--muted)}
-select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
-input[type=range]{padding:0;accent-color:var(--accent)}
+select,input{min-height:44px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+input[type=range]{padding:0;height:44px;accent-color:var(--accent)}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+::selection{background:var(--accent);color:var(--accent-ink)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 button{font:inherit;cursor:pointer;color:inherit}
 .btn{min-height:48px;border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:10px 20px;font-weight:600}
@@ -101,13 +103,13 @@ a{color:var(--accent)}
 
   <section class="card" aria-labelledby="h-set">
     <h2 id="h-set">Set up</h2>
-    <label for="ex">Exercise<select id="ex"><option value="push">Pushups</option><option value="pike">Pike pushup</option></select></label>
     <div class="row2">
+      <label for="ex">Exercise<select id="ex"><option value="push">Pushups</option><option value="pike">Pike pushup</option></select></label>
       <label for="target">Target reps<input id="target" type="number" inputmode="numeric" min="1" max="60" value="12"></label>
-      <label for="tempo">Lowering target (sec)<input id="tempo" type="number" inputmode="decimal" min="0" max="6" step="0.5" value="0"></label>
     </div>
-    <div><label id="camlbl">Camera</label><div class="seg" role="group" aria-labelledby="camlbl"><button id="camFront" aria-pressed="true">Front (see the count)</button><button id="camBack" aria-pressed="false">Back</button></div></div>
-    <p class="tip">Prop the phone on the floor about 8 ft away, side view, the arm nearest the camera in full view from shoulder to wrist. Front camera lets you see the number; voice counts either way.</p>
+    <div><label id="tempolbl">Slow-lowering reminder</label><div class="seg" role="group" aria-labelledby="tempolbl"><button data-tempo="0">Off</button><button data-tempo="2">2 s</button><button data-tempo="3">3 s</button></div></div>
+    <div><label id="camlbl">Camera</label><div class="seg" role="group" aria-labelledby="camlbl"><button id="camFront" aria-pressed="true">Front</button><button id="camBack" aria-pressed="false">Back</button></div></div>
+    <p class="tip">Prop the phone on the floor about 8 ft away, side view, the arm nearest the camera in full view from shoulder to wrist. The front camera lets you see the count; voice counts either way.</p>
     <details class="dev-only"><summary class="tip">Fine-tune the angles</summary>
       <div class="row2" style="margin-top:10px">
         <label for="down">Bottom: elbow below <b id="downV"></b>°<input id="down" type="range" min="60" max="130" step="5"></label>
@@ -134,7 +136,7 @@ a{color:var(--accent)}
 </div>
 
 <script type="module">
-import { step, rangeDropping, angle, isUpright, resultText, activeAngles, cameraErrorText, nearSide, trackingText, sagging, skipText, summary, repWord } from "./rep-logic.js";
+import { step, rangeDropping, angle, isUpright, resultText, activeAngles, cameraErrorText, nearSide, trackingText, sagging, skipText, summary, repWord, tempoChoice } from "./rep-logic.js";
 {
 const VER = "1.2.2";
 const WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/wasm`;
@@ -157,17 +159,20 @@ setCheck("secure", window.isSecureContext ? "ok" : "bad", window.isSecureContext
 setCheck("voice", "speechSynthesis" in window ? "" : "bad", "speechSynthesis" in window ? "tested when you tap Start" : "not supported");
 
 // ---------- settings
-const ex = $("ex"), down = $("down"), up = $("up"), target = $("target"), tempo = $("tempo");
-ex.value = store.get("ex", "push"); target.value = store.get("target", 12); tempo.value = store.get("tempo", 0);
+const ex = $("ex"), down = $("down"), up = $("up"), target = $("target");
+ex.value = store.get("ex", "push"); target.value = store.get("target", 12);
+let tempoT = tempoChoice(store.get("tempo", 0));
 let facing = store.get("facing", "user");
 function loadAngles(){ const a = activeAngles(DEV, store.get("ang_"+ex.value, null)); down.value = a.down; up.value = a.up; showAngles(); }
 function showAngles(){ $("downV").textContent = down.value; $("upV").textContent = up.value; }
-function saveSettings(){ store.set("ex", ex.value); store.set("target", +target.value); store.set("tempo", +tempo.value);
+function saveSettings(){ store.set("ex", ex.value); store.set("target", +target.value); store.set("tempo", tempoT);
   if (DEV) store.set("ang_"+ex.value, {down:+down.value, up:+up.value}); showAngles(); }
+function showTempo(){ document.querySelectorAll("[data-tempo]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.tempo === tempoT)); }
 function showFacing(){ $("camFront").setAttribute("aria-pressed", facing === "user"); $("camBack").setAttribute("aria-pressed", facing !== "user"); }
-loadAngles(); showFacing();
+loadAngles(); showFacing(); showTempo();
 ex.addEventListener("change", () => { store.set("ex", ex.value); loadAngles(); });
-[down, up, target, tempo].forEach(el => el.addEventListener("input", saveSettings));
+[down, up, target].forEach(el => el.addEventListener("input", saveSettings));
+document.querySelectorAll("[data-tempo]").forEach(b => b.addEventListener("click", () => { tempoT = +b.dataset.tempo; store.set("tempo", tempoT); showTempo(); }));
 $("camFront").addEventListener("click", () => { facing = "user"; store.set("facing", facing); showFacing(); });
 $("camBack").addEventListener("click", () => { facing = "environment"; store.set("facing", facing); showFacing(); });
 
@@ -222,7 +227,7 @@ let S = null, stream = null, wake = null, raf = 0;
 const video = $("video"), canvas = $("overlay"), ctx = canvas.getContext("2d");
 
 function newSet(){
-  return { ex: ex.value, label: ex.options[ex.selectedIndex].text, target: +target.value || 0, tempoT: +tempo.value || 0,
+  return { ex: ex.value, label: ex.options[ex.selectedIndex].text, target: +target.value || 0, tempoT,
     down: +down.value, up: +up.value, phase: "arming", count: 0, reps: [], smooth: null,
     tLower: 0, minAng: 999, tMin: 0, tMinLast: 0, peak: 0, tPeak: 0, liftPeak: 0, wasUpright: false, skipped: [], lastRepAt: 0, lostSince: 0, lostSaid: false, started: 0,
     said: {}, frames: 0, fpsT: 0, fps: 0, fpsLog: [], sag: 0, saidAt: {}, side: "", sideFrames: [], lost: 0, lostMs: 0, lowest: null };

@@ -151,3 +151,6 @@ export function repWord(count, label){
   const one = label.toLowerCase().replace(/s$/, "");
   return count === 1 ? one : one + "s";
 }
+
+/** Slow-lowering reminder from a saved value: 2 or 3 seconds, else Off (0), so old free-typed values fall back. */
+export function tempoChoice(saved){ return saved === 2 || saved === 3 ? saved : 0; }
