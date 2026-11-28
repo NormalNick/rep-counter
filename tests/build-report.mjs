@@ -8,7 +8,7 @@ import { newState, run, SCENARIOS, RANGE_CASES } from "./scenarios.mjs";
 const scenarios = SCENARIOS.map(sc => {
   const S = newState(sc.up);
   const reps = run(S, sc.path, sc.uprightFrom);
-  const skipped = S.skipped.map(s => { const m = s.match(/^(.*) at ([\d.]+)s$/); return { why: m[1], at: +m[2] }; });
+  const skipped = S.skipped;
   const pass = reps.length === sc.expect.count && skipped.length === sc.expect.skipped.length
     && sc.expect.skipped.every((w, i) => skipped[i].why.startsWith(w));
   return { title: sc.title, source: sc.source, path: sc.path, up: sc.up, uprightFrom: sc.uprightFrom ?? null, expect: sc.expect, reps, skipped, pass };

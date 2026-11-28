@@ -60,6 +60,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .read{font-size:.9rem;background:rgba(0,0,0,.55);padding:6px 10px;border-radius:8px;font-variant-numeric:tabular-nums;pointer-events:none}
 .stop{background:var(--bad);color:#1b0b08;border:0;min-height:56px;padding:0 28px;font-size:1.2rem}
 pre{white-space:pre-wrap;font-size:.85rem;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:0;max-height:260px;overflow:auto}
+.headline{font-family:var(--display);font-size:1.8rem;font-weight:600;line-height:1}.headline b{font-size:4.5rem;font-weight:700}
 .reps{display:flex;flex-wrap:wrap;gap:6px}
 .reps span{font-family:var(--display);font-size:1.05rem;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 9px}
 .reps span.fast{border-color:var(--warn);color:var(--warn)}
@@ -79,6 +80,23 @@ a{color:var(--accent)}
   <section class="card dev-only" aria-labelledby="h-checks">
     <h2 id="h-checks">Phone check</h2>
     <ul class="checks" id="checks"></ul>
+  </section>
+
+  <section class="card" id="result" hidden aria-labelledby="h-res">
+    <h2 id="h-res">Last set</h2>
+    <p class="headline"><b id="resCount"></b> <span id="resWord"></span></p>
+    <p id="resSummary"></p>
+    <p class="tip dev-only" id="resLine"></p>
+    <div class="reps" id="resReps"></div>
+    <p class="rules"><b>Stay safe:</b> rest until your breathing settles before the next set. Stop if you feel dizzy, see stars, or anything hurts.</p>
+    <button class="btn primary" id="again">Start next set</button>
+    <div class="dev-only card-inner">
+    <label for="hand">Your own count (to check accuracy)<input id="hand" type="number" inputmode="numeric" placeholder="e.g. 12"></label>
+    <h2>Test report</h2>
+    <pre id="report"></pre>
+    </div>
+    <button class="btn" id="copy">Copy result</button>
+    <p class="tip" id="copyMsg" aria-live="polite">Paste it into Claude to log your set.</p>
   </section>
 
   <section class="card" aria-labelledby="h-set">
@@ -102,19 +120,6 @@ a{color:var(--accent)}
     <p class="tip" id="goMsg" role="status" hidden></p>
   </section>
 
-  <section class="card" id="result" hidden aria-labelledby="h-res">
-    <h2 id="h-res">Last set</h2>
-    <p id="resLine"></p>
-    <div class="reps" id="resReps"></div>
-    <p class="rules"><b>Stay safe:</b> rest until your breathing settles before the next set. Stop if you feel dizzy, see stars, or anything hurts.</p>
-    <div class="dev-only card-inner">
-    <label for="hand">Your own count (to check accuracy)<input id="hand" type="number" inputmode="numeric" placeholder="e.g. 12"></label>
-    <h2>Test report</h2>
-    <pre id="report"></pre>
-    </div>
-    <button class="btn" id="copy">Copy result</button>
-    <p class="tip" id="copyMsg" aria-live="polite">Paste it into Claude to log your set.</p>
-  </section>
   <p class="tip not-dev"><a href="?dev=1">Developer mode</a></p>
 </div>
 
@@ -129,7 +134,7 @@ a{color:var(--accent)}
 </div>
 
 <script type="module">
-import { step, rangeDropping, angle, isUpright, resultText, activeAngles, cameraErrorText, nearSide, trackingText, sagging } from "./rep-logic.js";
+import { step, rangeDropping, angle, isUpright, resultText, activeAngles, cameraErrorText, nearSide, trackingText, sagging, skipText, summary, repWord } from "./rep-logic.js";
 {
 const VER = "1.2.2";
 const WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/wasm`;
@@ -274,7 +279,7 @@ function loop(){
   S.frames++;
   if (now - S.fpsT >= 1000) { S.fps = Math.round(S.frames * 1000 / (now - S.fpsT)); S.fpsLog.push(S.fps); S.frames = 0; S.fpsT = now; $("fpsTag").textContent = S.fps + " fps"; }
   // auto-end: 10 s without a rep, once at least one rep is in (even if tracking is lost)
-  if (S.count > 0 && now - S.lastRepAt > 10000) { endSet(true); return; }
+  if (S.count > 0 && now - S.lastRepAt > 10000) { endSet("auto"); return; }
   const lm = res.landmarks && res.landmarks[0];
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!lm) { tracking(false, now); return; }
@@ -349,28 +354,34 @@ function draw(lm, J){
   for (const i of [J.sh, J.el, J.wr, J.hip, J.an]) { if (vis(lm[i]) < .3) continue; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(...pt(i), ctx.lineWidth, 0, 7); ctx.fill(); }
 }
 
-function endSet(auto){
+/** End the set; reason is "auto" (10 s without a rep), "done" (Done tapped) or "hidden" (app left). */
+function endSet(reason){
   if (!S) return;
   const done = S; S = null;
   cancelAnimationFrame(raf);
   stopCamera();
+  if (!done.started) return; // ended during the countdown: back to setup quietly
+  done.reason = reason;
   const fps = done.fpsLog.length ? Math.round(done.fpsLog.reduce((a, b) => a + b, 0) / done.fpsLog.length) : 0;
   if (fps) setCheck("speed", fps >= 15 ? "ok" : "wait", fps + " fps average" + (fps < 15 ? ": a bit slow" : ""));
   say(done.count ? `Set done. ${done.count} reps` : "Set ended");
-  showResult(done, fps, auto);
+  showResult(done, fps);
 }
 
-let lastSet = null, lastFps = 0, lastAuto = false;
-function showResult(d, fps, auto){
-  lastSet = d; lastFps = fps; lastAuto = auto;
+let lastSet = null, lastFps = 0;
+function showResult(d, fps){
+  lastSet = d; lastFps = fps;
   const avg = k => d.reps.length ? (d.reps.reduce((s, r) => s + r[k], 0) / d.reps.length).toFixed(1) : "–";
   $("result").hidden = false;
+  $("resCount").textContent = d.count; $("resWord").textContent = repWord(d.count, d.label);
+  $("resSummary").textContent = summary(d);
+  $("resReps").hidden = !(d.tempoT > 0 || DEV); // per-rep lowering times only with the reminder on, or for developers
   $("resLine").textContent = `${d.label}: ${d.count} reps · lowering avg ${avg("lower")} s · lifting avg ${avg("lift")} s` +
     (d.reps.filter(r => r.fast).length ? ` · ${d.reps.filter(r => r.fast).length} fast` : "") + (Object.keys(d.said).length ? " · cues: " + Object.values(d.said).join(", ") : "");
   $("resReps").innerHTML = d.reps.map((r, i) => `<span class="${r.fast ? "fast" : ""}">${i + 1}: ${r.lower.toFixed(1)}s down</span>`).join("");
   $("hand").value = "";
   writeReport();
-  $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  window.scrollTo({ top: 0 });
 }
 function writeReport(){
   const d = lastSet; if (!d) return;
@@ -386,8 +397,8 @@ function writeReport(){
     "Tracking: " + trackingText(d.lost, d.lostMs, d.lowest),
     "Counted: " + d.count + (d.target ? " of " + d.target : "") + " · my count: " + ($("hand").value || "?"),
     "Reps (at s: down s / up s / deepest ° / top °): " + d.reps.map(r => `${r.at.toFixed(1)}: ${r.lower.toFixed(1)}/${r.lift.toFixed(1)}/${Math.round(r.depth)}/${Math.round(r.top)}`).join(", "),
-    "Not counted: " + (d.skipped.join("; ") || "none"),
-    "Cues: " + (Object.keys(d.said).map(k => `${d.said[k]} at ${d.saidAt[k].toFixed(1)}s`).join(", ") || "none") + (lastAuto ? " · ended on its own" : " · ended with Done"),
+    "Not counted: " + (d.skipped.map(skipText).join("; ") || "none"),
+    "Cues: " + (Object.keys(d.said).map(k => `${d.said[k]} at ${d.saidAt[k].toFixed(1)}s`).join(", ") || "none") + " · " + { auto: "ended on its own", done: "ended with Done", hidden: "ended when the app was left" }[d.reason],
   ].join("\n");
 }
 $("hand").addEventListener("input", writeReport);
@@ -396,10 +407,11 @@ $("copy").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(text); $("copyMsg").textContent = "Copied. Paste it into Claude."; }
   catch { $("copyMsg").textContent = "Couldn't copy. Try again."; }
 });
+$("again").addEventListener("click", startSet);
 $("go").addEventListener("click", () => landmarker ? startSet() : location.reload());
 if (DEV) $("copy").textContent = "Copy report";
-$("stop").addEventListener("click", () => { startId++; if (S) endSet(false); else stopCamera(); });
-document.addEventListener("visibilitychange", () => { if (document.hidden && S) endSet(false); });
+$("stop").addEventListener("click", () => { startId++; if (S) endSet("done"); else stopCamera(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && S) endSet("hidden"); });
 }
 </script>
 </body>

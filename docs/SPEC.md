@@ -71,6 +71,7 @@ The page downloads these at load time and never sends anything back. Each host s
 Newest first. Plans: [PLAN.md](PLAN.md).
 
 ### Ready for end users ([plan](PLAN.md))
+- **2026-11-28, step 5:** result screen: the count as a large headline ("12 pushups") with a plain summary (misses during the set, quick lowering, hips dropping, leaving the app; misses after the last rep are ignored), above setup, with **Start next set**. Per-rep lowering times only with the reminder on or in developer mode. Done during the countdown goes back to setup quietly. The first rep's lowering time no longer includes a plank hold.
 - **2026-11-28, phone test feedback:** the camera screen's top label is 20% larger (2.4rem) in normal capitalization instead of all caps, so it still fits on one line.
 - **2026-11-28, step 4:** camera screen readable from 8 ft: the 5-4-3-2-1 countdown fills the big number with "Get in position" under it; the top label shows only coaching words, larger (2rem); VoiceOver reads only the cue line. Developer mode: the fps label sits in the bottom row.
 - **2026-11-28:** the hip cue says "Hips dropping" (was "Squeeze glutes"): what the app saw, not an order. The developer report lists cues in the spoken words, e.g. `Hips dropping at 22.4s`.

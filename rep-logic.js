@@ -16,7 +16,7 @@ export function isUpright(shoulder, hip, aspect){
 function toTop(S, a, now){ S.phase = "top"; S.peak = a; S.tPeak = now; }
 // lowering = last moment near the top -> first moment at the deepest point; lifting = last moment near the bottom -> top
 function trackMin(S, a, now){ if (a < S.minAng) { S.minAng = a; S.tMin = now; } if (a <= S.minAng + 3) S.tMinLast = now; }
-function skip(S, why, now){ S.skipped.push(`${why} at ${((now - S.started) / 1000).toFixed(1)}s`); }
+function skip(S, why, now){ S.skipped.push({ why, at: (now - S.started) / 1000 }); }
 
 /**
  * Advance the rep state machine by one smoothed elbow angle `a` at time `now` (ms).
@@ -26,7 +26,9 @@ export function step(S, a, now){
   switch (S.phase) {
     case "arming": if (a > S.up) toTop(S, a, now); break;
     case "top":
-      if (a >= S.peak - 3) { S.peak = Math.max(S.peak, a); S.tPeak = now; }
+      // still holding: near the peak, or falling slower than 20°/s (a plank drifting), so the lowering hasn't started
+      if (a >= S.peak - 3 || (S.prevA - a) / (now - S.prevT) * 1000 < 20) S.tPeak = now;
+      S.peak = Math.max(S.peak, a);
       if (a < S.up - 10) { S.phase = "lowering"; S.tLower = now; S.minAng = 999; S.wasUpright = false; trackMin(S, a, now); }
       break;
     case "lowering":
@@ -48,10 +50,12 @@ export function step(S, a, now){
         else if (S.wasUpright) skip(S, "body upright", now);
         else r = { lower: (S.tMin - S.tPeak) / 1000, lift: (now - S.tMinLast) / 1000, depth: S.minAng, top: S.peak, at: (now - S.started) / 1000 };
         toTop(S, a, now);
+        S.prevA = a; S.prevT = now;
         return r;
       }
       break;
   }
+  S.prevA = a; S.prevT = now;
   return null;
 }
 
@@ -104,4 +108,46 @@ export function sagging(shoulder, hip, knee, ankle, aspect){
   if (bend == null || bend >= 160 || legs == null || legs <= 150 || ankle.x === shoulder.x) return false;
   const lineY = shoulder.y + (hip.x - shoulder.x) / (ankle.x - shoulder.x) * (ankle.y - shoulder.y);
   return hip.y > lineY;
+}
+
+/** A skipped rep as the report prints it: "too quick (0.20s) at 24.1s". */
+export function skipText(s){ return `${s.why} at ${s.at.toFixed(1)}s`; }
+
+// plain words for each kind of miss, matched on the start of `why`
+const MISS_WORDS = [["not deep enough", "not low enough"], ["arms not straight", "arms not straight at the top"],
+  ["too quick", "too quick"], ["body upright", "not in pushup position"]];
+
+/**
+ * One or two plain sentences about a finished set, for the result screen.
+ * Misses after the last counted rep are ignored: that's getting up.
+ */
+export function summary(set){
+  const out = [];
+  if (!set.count) out.push("No reps counted. Check that your arm shows from shoulder to wrist.");
+  const last = set.reps.length ? set.reps[set.reps.length - 1].at : 0;
+  const misses = set.skipped.filter(m => m.at < last);
+  if (misses.length) {
+    const kinds = new Map();
+    for (const m of misses) { const w = (MISS_WORDS.find(([k]) => m.why.startsWith(k)) || [, m.why])[1]; kinds.set(w, (kinds.get(w) || 0) + 1); }
+    const list = kinds.size === 1 ? [...kinds.keys()][0] : [...kinds].map(([w, n]) => `${n} ${w}`).join(", ");
+    out.push(`${misses.length} not counted: ${list}.`);
+  }
+  if (set.tempoT > 0 && set.count) {
+    const fast = set.reps.filter(r => r.fast).length;
+    out.push(fast ? `${fast} ${fast === 1 ? "rep was" : "reps were"} quick on the way down.` : "Nice steady lowering.");
+  }
+  if (set.said.sag) {
+    const i = set.reps.findIndex(r => r.at >= set.saidAt.sag);
+    out.push(i < 0 ? "Hips dropped after your last rep." : `Hips dropped during rep ${i + 1}.`);
+  }
+  const other = Object.entries(set.said).filter(([k]) => k !== "sag").map(([, t]) => t);
+  if (other.length) out.push(`Cues: ${other.join(", ")}.`);
+  if (set.reason === "hidden") out.push("The set stopped when you left the app.");
+  return out.join(" ") || "Nice work.";
+}
+
+/** The exercise name after the count in the result headline: "pushups", "1 pike pushup". */
+export function repWord(count, label){
+  const one = label.toLowerCase().replace(/s$/, "");
+  return count === 1 ? one : one + "s";
 }

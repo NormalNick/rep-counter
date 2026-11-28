@@ -34,6 +34,8 @@ export const MIXED_MISSES = [[0,170],[0.5,170],[1.0,65],[1.3,65],[1.6,170],
 // Six pushups seen only above 145 degrees: the far arm hides on the way down (fourth pushup report).
 export const ARM_LOST_BELOW_145 = [[0,170],[0.5,170],[1.0,146],[1.4,170],[2.4,146],[2.8,170],[3.8,146],[4.2,170],
   [5.2,146],[5.6,170],[6.6,146],[7.0,170],[8.0,146],[8.4,170]];
+// Plank held 3 s, drifting 170 -> 163 degrees, then one rep with 0.5 s down (first rep read 4.4 s in a phone report).
+export const HOLD_THEN_REP = [[0,170],[0.5,170],[3.0,163],[3.5,163],[4.0,65],[4.3,65],[4.6,170]];
 // One rep: 0.5 s down, 0.3 s pause at the bottom, 0.3 s up.
 export const ONE_REP = [[0,170],[0.5,170],[1.0,65],[1.3,65],[1.6,170]];
 

@@ -6,11 +6,11 @@ All plans live in this file: the current change first, then the [roadmap](#roadm
 
 Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/critique/`, local only and not in git). It fixes all five priority issues. The rep-counting logic stays the same.
 
-**Status:** steps 1–2 done and live, plus fixes from code review and phone tests (Nov 27, 2026). Steps 3, 3b, 3c, 3d and 4 done and pushed. Next: step 5.
+**Status:** steps 1–2 done and live, plus fixes from code review and phone tests (Nov 27, 2026). Steps 3, 3b, 3c, 3d, 4 and 5 done and pushed. Next: step 6.
 
 ## Resume in a new session
 1. Read `CLAUDE.md` (rules and how to work) and `docs/SPEC.md` (what's built, change history).
-2. Run `node --test tests/`: all tests should pass (25 at the end of step 3d).
+2. Run `node --test tests/`: all tests should pass (36 at the end of step 5).
 3. Preview: `.claude/launch.json` (local only) serves the page at http://127.0.0.1:8777. Check at 375×812, in normal mode and with `?dev=1`.
 4. Work one step at a time: tests first, then code, then the browser check. After each step, mark it DONE here, add a line to the SPEC change history, and ask the user before committing and pushing.
 5. Only the user can do the real check: a set on their iPhone. Ask them to paste **Copy result**, or the full report from developer mode.
@@ -115,7 +115,7 @@ Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/cr
 - **Done:** checked at 375 px in both modes with a fake camera (a canvas stream): countdown in the big number with "Get in position" under it; the target ("of 12") appears at Go, so the countdown never reads "5 of 12"; top label 2rem with letter spacing .02em so "Straighten your arms" fits on one line (321 px of 344); `aria-live` only on the cue line. In developer mode the fps label moved to the bottom row next to the elbow readout, so the top label keeps its line. UI only, so no new unit tests (25 pass).
 - **Phone check:** 6 of 6, no cues, tracking lost 0×. The top label was "a bit small" from 8 ft, so it's now 2.4rem in normal capitalization (all caps at that size wraps): "Straighten your arms" is 331 px of 344 at 375 px wide, on one line in both modes.
 
-### 5. Result screen (issue 4, P1)
+### 5. Result screen (issue 4, P1) — DONE
 - **Placement:** the result card moves above setup, and the page scrolls to the top after a set.
 - **Headline:** the count, large: "**12** pushups" (or "1 pike pushup").
 - **Data needed first:**
@@ -134,6 +134,11 @@ Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/cr
 - **Done during the countdown:** goes back to setup quietly, with no empty result.
 - Tests: `summary()` on real report data (the 12/12 set, the set with misses after getting up, no reps, the reminder on with fast reps, the app being switched).
 - Check: in the browser, a result shown from saved test data at phone size.
+- **Done:**
+  - `skipText()`, `summary()` and `repWord()` in `rep-logic.js`; skipped reps are `{why, at}`. 11 new tests, from real reports where there is one. Misses are named in plain words ("not low enough", "too quick", "arms not straight at the top", "not in pushup position").
+  - First rep's lowering: reproduced (a 3 s plank drifting 7° read 2.4 s for a 0.5 s lowering). Cause: `tPeak` froze once the angle drifted more than 3° below the peak. Fix: at the top, a frame falling slower than 20°/s still counts as holding. Other tempo tests unchanged.
+  - Result card above setup with the headline, summary and **Start next set**; the developer stats line (`resLine`) is developer-only. Copy result is unchanged (no summary line yet).
+  - Browser check at 375 px in both modes with a fake camera: Done during the countdown goes back quietly; a 0-rep set shows "0 pushups" and the no-reps sentence at the top of the page; the report says "ended with Done"; Start next set opens the camera. A set with real reps wasn't possible in the preview.
 
 ### 6. Setup labels and tap targets (issue 5, P2)
 - **Slow-lowering reminder:** "Lowering target (sec)" becomes a segmented control: **Off / 2 s / 3 s**. Old saved values other than 0, 2 or 3 fall back to Off.
