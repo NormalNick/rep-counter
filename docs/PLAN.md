@@ -6,7 +6,7 @@ All plans live in this file: the current change first, then the [roadmap](#roadm
 
 Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/critique/`, local only and not in git). It fixes all five priority issues. The rep-counting logic stays the same.
 
-**Status:** steps 1–2 done and live, plus fixes from code review and phone tests (Nov 27, 2026). Steps 3, 3b, 3c and 3d done and pushed. Next: step 4.
+**Status:** steps 1–2 done and live, plus fixes from code review and phone tests (Nov 27, 2026). Steps 3, 3b, 3c, 3d and 4 done and pushed. Next: step 5.
 
 ## Resume in a new session
 1. Read `CLAUDE.md` (rules and how to work) and `docs/SPEC.md` (what's built, change history).
@@ -102,15 +102,17 @@ Source: the design review on Nov 27, 2026 (score 23/40, saved in `.impeccable/cr
 - **Report (developer mode):** cues show when they played, e.g. `Cues: sag at 22.4s`, so the next report proves the timing.
 - Tests first: hips dropped with straight legs → true; hips dropped with the knee bent to 90° (kneeling) → false; the 3c cases still pass with straight legs.
 - Check: tests pass; the preview loads with no errors at 375 px in both modes. The real check: a set ending knees down, with no "sag" cue.
-- **Done:** `sagging()` takes the knee (1 new test; the old 3-point rule was shown to flag the kneeling pose as a sag, in both facing directions). The page checks knee visibility too. Developer report: `Cues: sag at 22.4s`. Preview loads with no errors in both modes. Not checked: a real set.
+- **Done:** `sagging()` takes the knee (1 new test; the old 3-point rule was shown to flag the kneeling pose as a sag, in both facing directions). The page checks knee visibility too. Developer report: `Cues: Hips dropping at 22.4s`. Preview loads with no errors in both modes.
+- **Phone check passed:** 6 pushups, knees down to get up: 6 of 6 counted, `Cues: none`, tracking lost 0×.
 
-### 4. Camera screen readable from 8 ft (issue 3, P1)
+### 4. Camera screen readable from 8 ft (issue 3, P1) — DONE
 - **Countdown:** the 5-4-3-2-1 goes in the big number, with "get in position" under it (today it shows in the small `msg` line).
 - **Top label:** coaching words only ("Starting camera…", "Straighten your arms", "Can't see your arm"). It's larger (2rem). It clears once you're tracked again. (Hidden when empty: done in step 2.)
 - **Count size:** done early after a phone test: about twice as big, sized to the screen.
 - **VoiceOver:** only the cue line is read aloud, not the whole screen.
 - **Done button:** stays bottom right when the developer readout is hidden. (Done in step 2.)
 - Check: the camera screen in the browser preview at phone size. The real check is your next set on the phone.
+- **Done:** checked at 375 px in both modes with a fake camera (a canvas stream): countdown in the big number with "Get in position" under it; the target ("of 12") appears at Go, so the countdown never reads "5 of 12"; top label 2rem with letter spacing .02em so "Straighten your arms" fits on one line (321 px of 344); `aria-live` only on the cue line. In developer mode the fps label moved to the bottom row next to the elbow readout, so the top label keeps its line. UI only, so no new unit tests (25 pass).
 
 ### 5. Result screen (issue 4, P1)
 - **Placement:** the result card moves above setup, and the page scrolls to the top after a set.

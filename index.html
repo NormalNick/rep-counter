@@ -51,6 +51,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:max(14px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom))}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .state{font-family:var(--display);font-size:1.4rem;text-transform:uppercase;letter-spacing:.06em;background:rgba(0,0,0,.55);padding:4px 12px;border-radius:8px}
+#state{font-size:2rem;letter-spacing:.02em}#fpsTag{white-space:nowrap}
 .big{font-family:var(--display);font-weight:700;font-size:min(62vw,45vh);line-height:.9;text-align:center;text-shadow:0 4px 24px rgba(0,0,0,.7);font-variant-numeric:tabular-nums}
 .big small{display:block;font-size:1.6rem;font-weight:500;color:var(--muted)}
 .msg{font-family:var(--display);font-size:1.6rem;text-align:center;min-height:2rem;text-shadow:0 2px 10px #000}
@@ -117,13 +118,13 @@ a{color:var(--accent)}
   <p class="tip not-dev"><a href="?dev=1">Developer mode</a></p>
 </div>
 
-<div id="stage" class="mirror" aria-live="polite">
+<div id="stage" class="mirror">
   <video id="video" playsinline muted autoplay></video>
   <canvas id="overlay"></canvas>
   <div class="hud">
-    <div class="top"><span class="state" id="state">Getting ready</span><span class="state dev-only" id="fpsTag">– fps</span></div>
-    <div><div class="big" id="count">0<small id="targetTag"></small></div><p class="msg" id="msg"></p></div>
-    <div class="bot"><span class="read dev-only" id="readout">elbow –°</span><button class="btn stop" id="stop">Done</button></div>
+    <div class="top"><span class="state" id="state">Starting camera…</span></div>
+    <div><div class="big" id="count">0<small id="targetTag"></small></div><p class="msg" id="msg" aria-live="polite"></p></div>
+    <div class="bot"><span class="read dev-only" id="fpsTag">– fps</span><span class="read dev-only" id="readout">elbow –°</span><button class="btn stop" id="stop">Done</button></div>
   </div>
 </div>
 
@@ -238,8 +239,8 @@ async function startSet(){
   say("Ready"); // the tap unlocks speech on iPhone
   setCheck("voice", "ok", "spoke \"Ready\": did you hear it?");
   $("stage").className = "on" + (facing === "user" ? " mirror" : "");
-  $("state").textContent = "Starting camera"; $("count").firstChild.textContent = "0"; $("msg").textContent = "";
-  $("targetTag").textContent = target.value ? "of " + target.value : "";
+  $("state").textContent = "Starting camera…"; $("count").firstChild.textContent = "0"; $("msg").textContent = "";
+  $("targetTag").textContent = "";
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } } });
     if (cancelled()) return;
@@ -255,9 +256,9 @@ async function startSet(){
   if (cancelled()) return;
   const set = S = newSet();
   // 5-second countdown so you can get into position
-  for (let i = 5; i > 0; i--) { if (S !== set) return; $("state").textContent = "Get in position"; $("msg").textContent = String(i); say(String(i)); await new Promise(r => setTimeout(r, 1000)); }
+  for (let i = 5; i > 0; i--) { if (S !== set) return; $("state").textContent = ""; $("count").firstChild.textContent = String(i); $("msg").textContent = "Get in position"; say(String(i)); await new Promise(r => setTimeout(r, 1000)); }
   if (S !== set) return;
-  say("Go"); $("msg").textContent = ""; S.started = performance.now(); S.lastRepAt = S.started; S.fpsT = S.started;
+  say("Go"); $("count").firstChild.textContent = "0"; $("targetTag").textContent = S.target ? "of " + S.target : ""; $("msg").textContent = ""; S.started = performance.now(); S.lastRepAt = S.started; S.fpsT = S.started;
   loop();
 }
 
